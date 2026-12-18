@@ -1,0 +1,19 @@
+### N08-diagnos mot rättad version  (2026-12-18T20:20:18Z, node v22.23.5, Google Chrome for Testing 158.0.8127.88 )
+N08-diagnos (BASE=http://localhost:8770/test/, N=30 per variant)
+Variant A: 23/30 körningar fick filväljare för både Enter och Space
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+Variant B: 23/30 körningar fick filväljare för både Enter och Space
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+Variant C: 30/30 körningar fick filväljare för både Enter och Space

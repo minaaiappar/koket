@@ -148,3 +148,39 @@ test('P0-01 sortEvents ger samma ordning oavsett skrivordning', () => {
   const a = [ev('e2', 'add', 'i2', { key: 'B', place: 'kyl', level: 100 }), ev('e1', 'add', 'i1', { key: 'A', place: 'kyl', level: 100 })];
   assert.deepEqual(C.sortEvents(a).map(e => e.id), C.sortEvents([...a].reverse()).map(e => e.id));
 });
+
+// ---------- Omgranskning 09 ----------
+const base09 = () => ({ app: 'koket-002', version: 1,
+  products: { A: { key: 'A', name: 'Ost' } },
+  events: [{ id: 'e1', at: 1, type: 'add', itemId: 'i1', data: { key: 'A', place: 'kyl', level: null, amount: 500, unit: 'g', bestBefore: null } }],
+  placeStats: {}, timings: [] });
+const withUpdate = data => { const d = base09(); d.events.push({ id: 'e2', at: 2, type: 'update', itemId: 'i1', data }); return d; };
+test('N03 validateBackup avvisar ogiltiga ändringar', () => {
+  assert.equal(C.validateBackup(base09()).ok, true);
+  assert.equal(C.validateBackup(withUpdate({ amount: 250, unit: 'g', level: null })).ok, true);
+  assert.equal(C.validateBackup(withUpdate({ level: 50, amount: null })).ok, true);
+  assert.equal(C.validateBackup(withUpdate({})).ok, true); // bekräfta saldo
+  for (const bad of [{ amount: -5, unit: 'g' }, { amount: 0, unit: 'g' }, { amount: 1.5, unit: 'g' }, { amount: '12', unit: 'g' },
+    { amount: 5, unit: 'kg' }, { amount: 5 }, { bestBefore: 'igår' }, { bestBefore: '2026-02-30' }, { level: 50, rabatt: 1 }, [50], { level: 33 }, { place: 'källare' }]) {
+    assert.equal(C.validateBackup(withUpdate(bad)).ok, false, JSON.stringify(bad));
+  }
+  const d = base09(); d.events[0].data.extra = 1; assert.equal(C.validateBackup(d).ok, false, 'okänt fält i add');
+});
+test('N03 itemProblem: slutligt lager kontrolleras', () => {
+  assert.equal(C.itemProblem({ key: 'A', place: 'kyl', level: 50, amount: null }), null);
+  assert.equal(C.itemProblem({ key: 'A', place: 'kyl', level: null, amount: 3, unit: 'st' }), null);
+  assert.notEqual(C.itemProblem({ key: 'A', place: 'kyl', level: null, amount: -3, unit: 'st' }), null);
+  assert.notEqual(C.itemProblem({ key: 'A', place: 'kyl', level: null, amount: null }), null);
+  assert.notEqual(C.itemProblem({ key: 'A', place: 'vind', level: 50 }), null);
+});
+test('N07 v20Stats räknar bara kamera + känd vara + ritad bekräftelse', () => {
+  const t = [900, { ms: 1000, method: 'camera', known: true, painted: true }, { ms: 3000, method: 'camera', known: true },
+    { ms: 200, method: 'manual', known: true }, { ms: 5000, method: 'camera', known: false }, { ms: 50, method: 'camera', known: true, painted: false }];
+  const v = C.v20Stats(t);
+  assert.equal(v.n, 2); assert.equal(v.median, 2000); assert.equal(v.p95, 3000); assert.equal(v.excluded, 4);
+  assert.deepEqual(C.v20Stats([]), { n: 0, excluded: 0, median: null, p95: null });
+  assert.equal(C.validTiming(900), true); assert.equal(C.validTiming({ ms: 1, method: 'camera', known: true }), true);
+  assert.equal(C.validTiming({ ms: -1, method: 'camera', known: true }), false); assert.equal(C.validTiming({ ms: 1, method: 'tv', known: true }), false);
+  const d = base09(); d.timings = [900, { ms: 1000, method: 'camera', known: true, path: 'known', painted: true, at: 1 }];
+  assert.equal(C.validateBackup(d).ok, true, 'export med nya mätposter måste kunna importeras');
+});

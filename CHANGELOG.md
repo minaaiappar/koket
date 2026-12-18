@@ -1,5 +1,30 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-18.3-test (svar på omgranskning 09)
+
+- Testadress: https://minaaiappar.github.io/koket/test/ (databas `koket-002-test`, cache `koket-002-test-4`). Produktionen i roten är oförändrad (ed9c126).
+- Granskningsunderlag: dokument 09 "Omgranskning KÖKET-002". Rapport: dokument 10 i Drive-mappen Köket.
+- SHA-256 test/app.js e23e9837b0b2f25afb78a0911c37b5c75e7e0fd508fef07c2966406ce3ae26a3
+- SHA-256 test/core.js 0ff0c568ce205f2d8e9dcd2dcd481d70b976bc78946e7c7fa419048920812d55
+- SHA-256 test/index.html 0ab98e5233c19d7e1d5731897cec4d595e2c0499b29b17718fd0789412fac5cf
+- SHA-256 test/style.css bdfadfc418359ce1e9dd5e3297eced206f12c3a3886d00fd9f81c675fbe6971f
+- SHA-256 test/sw.js 3322cab56a4544b168a53e98af834166128e32d2ef676e3d5f6ac8fce4daaa45
+
+| ID | Åtgärd | Test |
+|---|---|---|
+| N01 | Produktposter skrivs som fältpatchar som läses och slås ihop inne i skrivtransaktionen; OFF-uppslag skapar bara om posten saknas | n-regressions N01 |
+| N02 | Återställning är ett byte med bekräftelse som anger antal registreringar efter importen; nuvarande data blir ny reserv | N02 |
+| N03 | update valideras som add (mängd, enhet, datum, tillåtna fält) och slutlagret kontrolleras före byte | N03 + enhetstester |
+| N04 | Väntande fil och bekräftelse nollställs vid varje filval och tryck på Importera | N04 |
+| N05 | sw.js rensar bara cacheminnen med eget prefix; produktionsrollen hanterar inte test/ | N05 (N05-B/C gäller koden i roten, verifierade i simulerad produktionssättning) |
+| N06 | Synkron spärr, deterministiska händelse-id per kort (ConstraintError = redan sparat), spärr per rad i lagervyn | N06 |
+| N07 | Start vid bildrutan till avkodaren, slut efter sparning + ritad bekräftelse; mätposter med metod/väg; V20 = kamera + känd vara | N07, N07-B + enhetstester |
+| N08 | Orsak: Playwright slår på filväljaravlyssning först när någon lyssnar (testmiljö). Testet registrerar lyssnare i förväg | n08-diagnose.mjs, N08 (20/20) |
+| MIG-01 | Migrering hoppar över skadade poster, skriver aldrig över dubbla id, sparar rapport och varnar; kv orörd | MIG-01a–c, MIG-RB |
+| Flöde | "Ändra befintlig": rad per förpackning med egna nivåknappar (1 tryck). "Lägg till ny": egen knapp | FLOW |
+
+Testkommandon och loggar: `tests/logs/2026-12-18.3/`. Se dokument 10 för fullständig redovisning.
+
 ## Version 2026-12-18.2-test (testversion för oberoende omtest)
 
 - Testadress: https://minaaiappar.github.io/koket/test/ (egen databas `koket-002-test`, egen service worker, märkt "Köket TEST")

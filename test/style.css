@@ -58,3 +58,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 nav button{min-height:44px}
 .seg{flex-wrap:wrap}.seg button{min-width:0}
 main{overflow-wrap:anywhere}
+/* 2026-12-18.3-test: sektioner Ändra befintlig / Lägg till ny (09 punkt 6) */
+.sec-h{font-size:1rem;margin:14px 0 4px}
+.edit-row{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.edit-row .what{display:block;font-weight:600;margin-bottom:6px}
+.edit-row .levels button{padding:12px 0;min-height:44px}
+.edit-row .levels button.on{background:var(--g);color:#fff;border-color:var(--g)}
+#edit-more{margin-top:8px}
+button.wide{width:100%;margin-top:12px;min-height:48px}
+#card[aria-busy=true] button{opacity:.6}
+button.link{min-height:44px}

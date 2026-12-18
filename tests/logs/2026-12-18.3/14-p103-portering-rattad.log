@@ -1,0 +1,7 @@
+### Portad regression.mjs, P1-03 efter rättad portering (2026-12-18T20:41:56Z)
+-- mot granskad
+P1-03   | GODKÄND   | 9.0 s   | Tydligt val mellan "Ändra befintlig" och "Lägg till ny" när varan finns hemma
+1 av 1 godkända
+-- mot rättad
+P1-03   | GODKÄND   | 8.8 s   | Tydligt val mellan "Ändra befintlig" och "Lägg till ny" när varan finns hemma
+1 av 1 godkända

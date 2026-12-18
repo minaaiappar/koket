@@ -52,44 +52,57 @@
         </div>
       </div>
 
-      <div id="home-box" hidden>
-        <div class="label">Finns hemma</div>
-        <div id="mode-seg" class="seg" role="group" aria-label="Vad vill du göra?">
-          <button type="button" data-mode="edit" aria-pressed="false">Ändra befintlig</button>
-          <button type="button" data-mode="new" aria-pressed="false">Lägg till ny</button>
-        </div>
-        <div id="existing-list" class="existing"></div>
-      </div>
-
-      <div id="place-block">
-        <div class="label">Plats</div>
-        <div id="place-buttons" class="seg" role="group" aria-label="Plats"></div>
-        <div class="label">Antal förpackningar</div>
-        <div class="row qty">
-          <button type="button" id="qty-minus" aria-label="Färre">−</button><span id="qty" aria-live="polite">1</span><button type="button" id="qty-plus" aria-label="Fler">+</button>
-        </div>
-        <details id="more">
-          <summary>Exakt mängd och bäst före</summary>
+      <!-- Varan finns hemma: två uttryckliga val. "Ändra befintlig" = en rad per förpackning med egna
+           nivåknappar (ett tryck). "Lägg till ny" öppnas med en egen knapp (KÖKET-002 09, punkt 6). -->
+      <section id="edit-box" hidden aria-labelledby="edit-h">
+        <h3 id="edit-h" class="sec-h">Ändra befintlig</h3>
+        <p class="muted small" id="edit-hint">Tryck ny nivå på den förpackning det gäller. Sparas direkt.</p>
+        <div id="edit-rows" class="existing"></div>
+        <details id="edit-more">
+          <summary>Exakt mängd för befintlig förpackning</summary>
+          <label class="row" id="edit-pack-row">Förpackning <select id="edit-pack"></select></label>
           <div class="row">
-            <input id="amount" type="text" inputmode="decimal" placeholder="Mängd" aria-label="Exakt mängd">
-            <select id="unit" aria-label="Enhet"><option value="g">g</option><option value="ml">ml</option><option value="st">st</option></select>
+            <input id="edit-amount" type="text" inputmode="decimal" placeholder="Mängd" aria-label="Exakt mängd för befintlig förpackning">
+            <select id="edit-unit" aria-label="Enhet"><option value="g">g</option><option value="ml">ml</option><option value="st">st</option></select>
           </div>
-          <p id="amount-error" class="error" hidden></p>
-          <label class="row">Bäst före <input id="best-before" type="date"></label>
-          <button type="button" id="save-amount">Spara med exakt mängd</button>
+          <p id="edit-amount-error" class="error" hidden></p>
+          <button type="button" id="edit-save-amount">Spara exakt mängd</button>
         </details>
-      </div>
+        <button type="button" id="open-new" class="wide">Lägg till ny förpackning</button>
+      </section>
 
-      <div id="slut-box" class="warn" hidden>
-        <p id="slut-text"></p>
-        <div class="row wrap">
-          <button type="button" id="slut-other"></button>
-          <button type="button" id="slut-note">Notera som slut</button>
+      <section id="new-box" aria-labelledby="new-h">
+        <h3 id="new-h" class="sec-h">Lägg till ny</h3>
+        <div id="place-block">
+          <div class="label">Plats</div>
+          <div id="place-buttons" class="seg" role="group" aria-label="Plats"></div>
+          <div class="label">Antal förpackningar</div>
+          <div class="row qty">
+            <button type="button" id="qty-minus" aria-label="Färre">−</button><span id="qty" aria-live="polite">1</span><button type="button" id="qty-plus" aria-label="Fler">+</button>
+          </div>
+          <details id="more">
+            <summary>Exakt mängd och bäst före</summary>
+            <div class="row">
+              <input id="amount" type="text" inputmode="decimal" placeholder="Mängd" aria-label="Exakt mängd">
+              <select id="unit" aria-label="Enhet"><option value="g">g</option><option value="ml">ml</option><option value="st">st</option></select>
+            </div>
+            <p id="amount-error" class="error" hidden></p>
+            <label class="row">Bäst före <input id="best-before" type="date"></label>
+            <button type="button" id="save-amount">Spara med exakt mängd</button>
+          </details>
         </div>
-      </div>
 
-      <div class="label" id="level-label">Hur mycket finns kvar? (sparar direkt)</div>
-      <div id="level-buttons" class="levels"></div>
+        <div id="slut-box" class="warn" hidden>
+          <p id="slut-text"></p>
+          <div class="row wrap">
+            <button type="button" id="slut-other"></button>
+            <button type="button" id="slut-note">Notera som slut</button>
+          </div>
+        </div>
+
+        <div class="label" id="level-label">Hur mycket finns kvar? (sparar direkt)</div>
+        <div id="level-buttons" class="levels"></div>
+      </section>
       <button type="button" id="cancel-card" class="link">Avbryt</button>
     </div>
 
@@ -145,7 +158,12 @@
       <p id="import-text"></p>
       <div class="row wrap"><button type="button" id="import-yes" class="primary">Ersätt</button><button type="button" id="import-no">Avbryt</button></div>
     </div>
-    <button id="restore-btn" type="button" hidden>Återställ data från före senaste import</button>
+    <button id="restore-btn" type="button" hidden>Återställ reservdata</button>
+    <div id="restore-confirm" class="warn" hidden>
+      <p id="restore-text"></p>
+      <div class="row wrap"><button type="button" id="restore-yes" class="primary">Byt till reservdata</button><button type="button" id="restore-no">Avbryt</button></div>
+    </div>
+    <p id="migration-note" class="warn" hidden></p>
     <h2>Historik</h2>
     <div id="history"></div>
     <p class="muted small">Produktdata från <a href="https://openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licens ODbL.</p>

@@ -1,0 +1,22 @@
+### n-regressions.mjs mot granskad version (FÖRE)  (2026-12-18T20:22:55Z, node v22.23.5, Google Chrome for Testing 158.0.8127.88 )
+
+KÖKET-002 – regressionstester för omgranskning 09  (BASE=http://localhost:8771/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N01     | UNDERKÄND | 2.6 s   | Produktnamn som sparats i en annan flik skrivs inte över av ett öppet kort – fall 1: namnet blev "Mellanmjölk 1,5 %"
+N02     | UNDERKÄND | 2.2 s   | Återställning efter import förlorar inte registreringar gjorda efter importen – registreringen efter importen gick förlorad: ["int:2000000","int:2100000"]
+N03     | UNDERKÄND | 5.8 s   | Import med ogiltig ändring (negativ/ogiltig mängd m.m.) avvisas och ändrar inget – accepterades: mängd −5 (Importen klar.); mängd 0 (Importen klar.); mängd 1,5 (Importen klar.); mängd som text (Importen klar.); enhet kg (Importen klar.); bäst före "igår" (Importen klar.); okänt fält (Importen klar.); data som lista (Importen klar.)
+N04     | UNDERKÄND | 2.1 s   | Efter ett misslyckat filval kan den tidigare filen inte bekräftas – bekräftelsen för föregående fil visas fortfarande
+N05     | UNDERKÄND | 3.4 s   | Testversionens service worker raderar inte produktionens offlinecache – produktionens cache raderades när testversionen startade: ["koket-002-test-v3"]
+N05-B   | UNDERKÄND | 3.4 s   | Produktionens service worker raderar inte testversionens cache (gäller koden i roten) – testversionens cache raderades av produktionens service worker: ["koket-002-v2"]
+N05-C   | GODKÄND   | 3.9 s   | Produktionens cache tar inte upp testversionens filer
+N06     | UNDERKÄND | 6.0 s   | Dubbel aktivering ger en registrering (nivåknapp, ändra befintlig, lagervy) – antal registreringar/händelser per dubbel aktivering (väntat 1): {"a":2,"b":2,"c":1,"d":2,"e":2}
+N07     | UNDERKÄND | 3.5 s   | V20 mäter från bildrutan med koden till sparat och bekräftat (kamera, känd vara) – appen mätte 499 ms, verkligt intervall bildruta→bekräftelse 1439 ms
+N07-B   | UNDERKÄND | 0.8 s   | Manuell kod räknas inte in i V20 – manuell registrering är inte märkt som manuell: 70
+N08     | GODKÄND   | 10.7 s  | Tangentbordsstyrd import (rättat test) – 20 av 20 körningar – 20/20
+FLOW    | UNDERKÄND | 6.1 s   | Ändra befintlig = ett tryck på rätt förpackning; Lägg till ny kräver eget val; ryms vid 320 px – sparknappar synliga före svar
+MIG-01a | GODKÄND   | 0.5 s   | v1 → v2: version 2, fullständigt innehåll fält för fält, kv orörd
+MIG-01b | UNDERKÄND | 6.6 s   | Skadade v1-databaser: appen startar, giltiga poster flyttas, dubbletter skrivs inte över, varning visas – events som objekt: version 1 / Lagringen kunde inte öppnas: Version change transaction was aborted in upgradeneeded event handler. | null, id saknas, okänd typ: ingen varning till användaren (status: "Kameraskanning finns inte i den här webbläsaren. Skriv streckkoden ovan, eller öppna appen i Chrome på Android.") | dubbla id: första posten med id a skrevs över | dubbla id: ingen varning till användaren (status: "Kameraskanning finns inte i den här webbläsaren. Skriv streckkoden ovan, eller öppna appen i Chrome på Android.") | produkter: null-post, utan nyckel, utan namn: produkter flyttades fel | produkter: null-post, utan nyckel, utan namn: ingen varning till användaren (status: "Kameraskanning finns inte i den här webbläsaren. Skriv streckkoden ovan, eller öppna appen i Chrome på Android.") | placeStats/timings fel form: ingen varning till användaren (status: "Kameraskanning finns inte i den här webbläsaren. Skriv streckkoden ovan, eller öppna appen i Chrome på Android.")
+MIG-01c | GODKÄND   | 2.2 s   | Säker återgång: export från nya appen kan läsas in i återgångsbygget utan förlust – 3 förpackningar efter återgång (2 från v1 + 1 ny)
+MIG-RB  | GODKÄND   | 1.1 s   | Karaktärisering: oförändrad produktionskod (ed9c126) kan inte öppna en uppgraderad databas – bekräftat: ren återgång kräver återgångsbygge (se rapport)
+
+5 av 16 godkända

@@ -168,7 +168,7 @@ export function cleanName(raw) {
 }
 
 // ---------- Validering av säkerhetskopia (P0-02) ----------
-const EVENT_TYPES = ['add', 'update', 'remove', 'undo', 'out'];
+export const EVENT_TYPES = ['add', 'update', 'remove', 'undo', 'out'];
 export function validateBackup(d) {
   const errors = [];
   const fail = m => { errors.push(m); return { ok: false, errors }; };
@@ -203,14 +203,18 @@ export function validateBackup(d) {
       if (hasLevel && !LEVELS.includes(x.level)) errors.push(`${where}: ogiltig nivå.`);
       if (hasAmount && !(Number.isInteger(x.amount) && x.amount > 0)) errors.push(`${where}: ogiltig mängd.`);
       if (!hasLevel && !hasAmount) errors.push(`${where}: varken nivå eller mängd.`);
+      checkFields(x, ADD_KEYS, where, errors);
     } else if (e.type === 'update' || e.type === 'remove') {
       if (typeof e.itemId !== 'string') errors.push(`${where}: förpackning saknas.`);
       if (e.type === 'update') {
         const x = e.data;
-        if (!x || typeof x !== 'object') errors.push(`${where}: data saknas.`);
+        if (!x || typeof x !== 'object' || Array.isArray(x)) errors.push(`${where}: data saknas.`);
         else {
+          // N03: samma krav på ändringar som på nya förpackningar.
           if (x.level != null && !LEVELS.includes(x.level)) errors.push(`${where}: ogiltig nivå.`);
           if (x.place != null && !PLACES.includes(x.place)) errors.push(`${where}: okänd plats.`);
+          if (x.amount != null && !(Number.isInteger(x.amount) && x.amount > 0)) errors.push(`${where}: ogiltig mängd.`);
+          checkFields(x, UPDATE_KEYS, where, errors);
         }
       }
     } else if (e.type === 'out') {
@@ -223,12 +227,52 @@ export function validateBackup(d) {
     if (e.type === 'undo' && !ids.has(e.target)) errors.push(`Händelse ${i + 1}: ångrar en händelse som inte finns.`);
   });
   if (d.placeStats != null && (typeof d.placeStats !== 'object' || Array.isArray(d.placeStats))) errors.push('Platsstatistiken är felaktig.');
-  if (d.timings != null && !(Array.isArray(d.timings) && d.timings.every(Number.isFinite))) errors.push('Tidsmätningarna är felaktiga.');
+  if (d.timings != null && !(Array.isArray(d.timings) && d.timings.every(validTiming))) errors.push('Tidsmätningarna är felaktiga.');
   if (errors.length) return { ok: false, errors };
   // Provbygg lagret i minnet; ett fel här stoppar importen innan något skrivs.
   try {
     const inv = buildInventory(sortEvents(d.events));
     inv.forEach(i => itemFlags(i, Date.now()));
+    // N03: slutligt lager måste vara giltigt efter alla händelser (ingen negativ mängd, nivå eller mängd finns).
+    const bad = inv.map(itemProblem).filter(Boolean);
+    if (bad.length) return { ok: false, errors: bad.map(b => 'Lagret efter import: ' + b) };
     return { ok: true, errors: [], summary: { products: Object.keys(d.products).length, events: d.events.length, items: inv.length } };
   } catch (err) { return fail('Lagret kunde inte byggas: ' + err.message); }
+}
+
+// ---------- N03: fältkontroller för import ----------
+export const UNITS = ['g', 'ml', 'st'];
+const ADD_KEYS = ['key', 'place', 'level', 'amount', 'unit', 'bestBefore'];
+const UPDATE_KEYS = ['level', 'amount', 'unit', 'place', 'bestBefore'];
+const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z'))
+  && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
+function checkFields(x, allowed, where, errors) {
+  const extra = Object.keys(x).filter(k => !allowed.includes(k));
+  if (extra.length) errors.push(`${where}: okända fält (${extra.join(', ')}).`);
+  if (x.amount != null && !UNITS.includes(x.unit)) errors.push(`${where}: mängd saknar giltig enhet.`);
+  if (x.amount == null && x.unit != null && !UNITS.includes(x.unit)) errors.push(`${where}: ogiltig enhet.`);
+  if (x.bestBefore != null && !isDate(x.bestBefore)) errors.push(`${where}: ogiltigt bäst före-datum.`);
+}
+// Problem med en förpackning i färdigbyggt lager, eller null.
+export function itemProblem(i) {
+  if (!PLACES.includes(i.place)) return `${i.key}: okänd plats.`;
+  if (i.amount != null) {
+    if (!(Number.isInteger(i.amount) && i.amount > 0)) return `${i.key}: ogiltig mängd (${i.amount}).`;
+    if (!UNITS.includes(i.unit)) return `${i.key}: mängd saknar enhet.`;
+  } else if (!LEVELS.includes(i.level)) return `${i.key}: varken giltig nivå eller mängd.`;
+  return null;
+}
+
+// ---------- N07: tidmätning ----------
+// En mätpost är antingen ett tal (äldre versioner: ms, okänd metod) eller
+// { ms, method: 'camera'|'manual', known: boolean, path: 'known'|'off'|'new', painted: boolean, at }.
+export function validTiming(t) {
+  if (Number.isFinite(t)) return t >= 0;
+  return !!t && typeof t === 'object' && Number.isFinite(t.ms) && t.ms >= 0 && ['camera', 'manual'].includes(t.method) && typeof t.known === 'boolean';
+}
+// V20 = registrering av KÄND vara via KAMERA. Äldre talposter saknar metod och räknas inte.
+export function v20Stats(timings = []) {
+  const ok = timings.filter(t => t && typeof t === 'object' && t.method === 'camera' && t.known === true && t.painted !== false).map(t => t.ms).sort((a, b) => a - b);
+  const n = ok.length;
+  return { n, excluded: timings.length - n, median: n ? median(ok) : null, p95: n ? ok[Math.min(n - 1, Math.ceil(0.95 * n) - 1)] : null };
 }
