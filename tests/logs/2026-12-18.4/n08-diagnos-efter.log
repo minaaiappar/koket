@@ -1,0 +1,17 @@
+N08-diagnos (BASE=http://localhost:8770/test/, N=30 per variant)
+Variant A: 25/30 körningar fick filväljare för både Enter och Space
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+Variant B: 23/30 körningar fick filväljare för både Enter och Space
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+  miss: [{"key":"Enter","active":"import-btn","handler":true,"activation":true,"chooser":false}]
+Variant C: 30/30 körningar fick filväljare för både Enter och Space
+exit 0

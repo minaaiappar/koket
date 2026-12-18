@@ -1,5 +1,40 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-18.4-test (svar på omgranskning 11)
+
+- Testadress: https://minaaiappar.github.io/koket/test/ (databas `koket-002-test`, cache `koket-002-test-5`). Produktionen i roten är oförändrad (ed9c126).
+- Granskningsunderlag: dokument 11 "Omgranskning" och förbättringsrapporten. Rapport: dokument 12 i Drive-mappen Köket.
+- SHA-256 test/app.js 7fa9e0e8d4d9b33eea23c47def4b87533b8aee1863cb5b495b26c27b34ae2fc7
+- SHA-256 test/core.js 754f49ec5b06556a9efb720e479f8df196f484e897bcf5f6ea4ca8ad0be14fe2
+- SHA-256 test/index.html 18a5cf97c49c1b4b4d2ed3290cd98af4602b59a91ba0d97e749e9223bfa57cdf
+- SHA-256 test/style.css d1541a7e4977bea13858d8ced247b83bb1658cbc535cbfc9142af5d2ea84c740
+- SHA-256 test/sw.js 026102c99bed2be1ab72e97d0371f5a7a01282db963489d628e215af4ab9bc9a
+- SHA-256 test/manifest.webmanifest 4917be1bcae2ac6cc388f74804c51132a25185129271d5094887ec1d49e38614
+- SHA-256 test/manifest.prod.webmanifest fd0f02e993070201748f9d9e355bf5ba356b9d2243ce016da0a6369443a41ea5
+
+Arkitektur (regler i början av test/app.js): händelser läggs bara till; alla kontroller sker i samma skrivtransaktion
+(ingen kontroll i efterhand, ingen automatisk återställning); `meta.generation` räknas upp vid import/återställning och
+varje vy/kort bär sin generation; `meta.rev` räknas upp vid varje skrivning och import/återställning kräver det rev som
+användaren såg; mål för ändring/ångra måste finnas i aktuellt lager i transaktionen; `durability: 'strict'`.
+Gemensam validering för import och migrering (`sanitizeDataset` → `validateBackup`). Exportformat 1 med tillägget `timingDetails`.
+
+| ID | Åtgärd | Test |
+|---|---|---|
+| N09 | Import och återställning läser tillbaka och kontrollerar inne i transaktionen; rev-kontroll; `swapBackup(null)` borttagen | n11 N09 (5+5) |
+| N10 | Generation per kort/vy, kontrolleras i transaktionen; mål måste finnas; kort stängs vid generationsbyte | N10, N10-B, N10-C (med och utan flikmeddelanden) |
+| N11 | Migrering går genom `sanitizeDataset` med samma innehållsregler som import; rapport och varning | N11 (6 varianter) + enhetstest |
+| N12 | Löpnummer per filval; svar från äldre läsning kastas | N12 |
+| N13 | Text och val anpassas när ingen förpackning finns kvar; sparväg finns alltid | N13 |
+| N14 | `timings` exporteras som tal (läsbart av 41c5912/ed9c126); detaljer i `timingDetails` | N14 + enhetstest |
+| N15 | Både nivå och mängd avvisas; mätposter måste vara konsekventa (path/known/painted) | N15 + enhetstester |
+| N16 | Etikett: löpnummer, plats, nivå, bäst före, inläggningstid och kort id; kvittot anger förpackning | N16 |
+| N17 | Miljö avgörs vid körning; `tools/build-prod.mjs` byter manifest och kontrollerar att TEST saknas | N17 (simulerad produktion) |
+| Flöde | Ändra och Lägg till ny är skilda lägen; "Ändra en befintlig i stället" för att gå tillbaka | FLOW-2 |
+| V20 | Avkodningsförsök och tid från "redo att skanna" registreras; intern mätning skild från användartid | V20-B |
+| Återgång | `tools/make-rollback.mjs` (ed9c126 + öppning utan versionsnummer + v1WrittenAt + prefixcache); förnyad uppgradering tar in nyare v1-data | CHAIN |
+
+Testkommandon och loggar: `tests/logs/2026-12-18.4/`. Se dokument 12 för fullständig redovisning.
+
 ## Version 2026-12-18.3-test (svar på omgranskning 09)
 
 - Testadress: https://minaaiappar.github.io/koket/test/ (databas `koket-002-test`, cache `koket-002-test-4`). Produktionen i roten är oförändrad (ed9c126).

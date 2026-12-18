@@ -11,5 +11,5 @@ Tester: se CHANGELOG.md (testkommandon).
 
 ## Versioner
 - Produktion: https://minaaiappar.github.io/koket/ (rotkatalogen)
-- Testversion: https://minaaiappar.github.io/koket/test/ (katalogen `test/`, egen databas), bygg 2026-12-18.3-test
+- Testversion: https://minaaiappar.github.io/koket/test/ (katalogen `test/`, egen databas), bygg 2026-12-18.4-test
 - Ändringslogg och åtgärder: CHANGELOG.md. Tester: `tests/`.

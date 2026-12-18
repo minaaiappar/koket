@@ -286,7 +286,8 @@ await run('FLOW', 'Ändra befintlig = ett tryck på rätt förpackning; Lägg ti
     assert(!(await p.isVisible('#level-buttons')), 'nivåknappar för NY förpackning visas innan "Lägg till ny" valts');
     const labels = await rows.allTextContents(); assert(labels.some(t => /Kylskåp · 100 %/.test(t)) && labels.some(t => /Frys · 50 %/.test(t)), 'raderna anger inte plats och nivå');
     const lab = await p.getAttribute('#edit-rows .edit-row:nth-child(2) button[data-l="25"]', 'aria-label');
-    assert(/Frys · 50 %: ändra till 25 %/.test(lab), 'knappens etikett anger inte förpackning: ' + lab);
+    // Dok 11/N16: etiketten innehåller nu även löpnummer, inläggningstid och kort id; kravet (plats, nivå, mål) står kvar.
+    assert(/Frys · 50 %.*: ändra till 25 %/.test(lab), 'knappens etikett anger inte förpackning: ' + lab);
     const { sw, iw, hmin } = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth,
       hmin: Math.min(...[...document.querySelectorAll('#card button')].filter(b => b.checkVisibility()).map(b => b.getBoundingClientRect().height)) }));
     assert(sw <= iw, `${w}px: sidbredd ${sw} > ${iw}`); assert(hmin >= 44, `${w}px: knapp ${hmin} px`);

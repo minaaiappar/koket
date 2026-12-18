@@ -31,8 +31,10 @@ export async function newCtx(opts = {}) {
 // Klar-signal: data-ready på <html> (från 2026-12-18.3-test) eller, i äldre versioner, att window.__koket finns.
 // Signalen används bara för att veta NÄR sidan är klar; testerna läser aldrig appens interna tillstånd.
 const READY = () => document.documentElement.dataset.ready === '1' || !!window.__koket;
-export async function open(ctx, url = BASE, { mustBeReady = true } = {}) {
+export async function open(ctx, url = BASE, { mustBeReady = true, noChannel = false } = {}) {
   const p = await ctx.newPage();
+  // noChannel: fliken får inga meddelanden från andra flikar, så att skyddet vid skrivning prövas ensamt.
+  if (noChannel) await p.addInitScript(() => { delete window.BroadcastChannel; });
   p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
   await p.goto(url);
   if (mustBeReady) await p.waitForFunction(READY, null, { timeout: 8000 });
@@ -145,3 +147,19 @@ export async function report(title) {
   console.log(`\n${results.length - failed} av ${results.length} godkända`);
   process.exit(failed ? 1 : 0);
 }
+
+// Håller en skrivtransaktion mot 'meta' i ms millisekunder från sidan q, så att följande skrivningar köas
+// i den ordning de startas (används för N07, N09, N10). Löftet löses direkt när låset är taget.
+export async function holdMeta(q, ms, dbn = DBN) {
+  await q.evaluate(([dbn, ms]) => new Promise(res => { const r = indexedDB.open(dbn); r.onsuccess = () => {
+    const db = r.result, tx = db.transaction(['meta'], 'readwrite'), st = tx.objectStore('meta'), end = performance.now() + ms;
+    (function spin() { if (performance.now() < end) st.get('x').onsuccess = spin; })(); tx.oncomplete = () => db.close(); res(); }; }), [dbn, ms]);
+}
+// Importerar ett exportobjekt i en ny, tom profil och returnerar { msg, back } där back är exporten därifrån.
+export async function reimportFresh(obj, url = BASE) {
+  const ctx = await newCtx(); const p = await open(ctx, url);
+  const msg = await importJson(p, obj); const back = await exportJson(p); await ctx.close();
+  return { msg, back };
+}
+// Läser värden ur ett nyckel/värde-lager i rå databasdump.
+export const kvMap = (r, store) => Object.fromEntries((r[store + 'Keys'] || []).map((k, i) => [k, r[store][i]]));

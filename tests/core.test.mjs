@@ -173,14 +173,63 @@ test('N03 itemProblem: slutligt lager kontrolleras', () => {
   assert.notEqual(C.itemProblem({ key: 'A', place: 'kyl', level: null, amount: null }), null);
   assert.notEqual(C.itemProblem({ key: 'A', place: 'vind', level: 50 }), null);
 });
-test('N07 v20Stats räknar bara kamera + känd vara + ritad bekräftelse', () => {
-  const t = [900, { ms: 1000, method: 'camera', known: true, painted: true }, { ms: 3000, method: 'camera', known: true },
-    { ms: 200, method: 'manual', known: true }, { ms: 5000, method: 'camera', known: false }, { ms: 50, method: 'camera', known: true, painted: false }];
+test('N07/N15 v20Stats räknar bara kamera + känd vara + ritad bekräftelse; validTiming kräver konsekventa poster', () => {
+  const ok = (ms, x = {}) => ({ ms, method: 'camera', known: true, path: 'known', painted: true, ...x });
+  const t = [900, ok(1000), ok(3000), { ms: 200, method: 'manual', known: true, path: 'known', painted: true },
+    { ms: 5000, method: 'camera', known: false, path: 'new', painted: true }, ok(50, { painted: false })];
   const v = C.v20Stats(t);
   assert.equal(v.n, 2); assert.equal(v.median, 2000); assert.equal(v.p95, 3000); assert.equal(v.excluded, 4);
-  assert.deepEqual(C.v20Stats([]), { n: 0, excluded: 0, median: null, p95: null });
-  assert.equal(C.validTiming(900), true); assert.equal(C.validTiming({ ms: 1, method: 'camera', known: true }), true);
-  assert.equal(C.validTiming({ ms: -1, method: 'camera', known: true }), false); assert.equal(C.validTiming({ ms: 1, method: 'tv', known: true }), false);
-  const d = base09(); d.timings = [900, { ms: 1000, method: 'camera', known: true, path: 'known', painted: true, at: 1 }];
+  const e = C.v20Stats([]); assert.equal(e.n, 0); assert.equal(e.median, null); assert.equal(e.p95, null);
+  assert.equal(C.validTiming(900), true); assert.equal(C.validTiming(ok(1)), true);
+  assert.equal(C.validTiming(ok(-1)), false); assert.equal(C.validTiming(ok(1, { method: 'tv' })), false);
+  // N15: motstridiga eller ofullständiga poster
+  assert.equal(C.validTiming({ ms: 10, method: 'camera', known: true, path: 'new' }), false, 'path new men known, utan painted');
+  assert.equal(C.validTiming({ ms: 1, method: 'camera', known: true }), false, 'saknar path och painted');
+  assert.equal(C.validTiming(ok(1, { known: false })), false, 'known false men path known');
+  assert.equal(C.validTiming(ok(1, { extra: 1 })), false, 'okänt fält');
+  assert.equal(C.validTiming(ok(100, { attempts: 0 })), false); assert.equal(C.validTiming(ok(100, { attempts: 3, readyMs: 99 })), false);
+  assert.equal(C.validTiming(ok(100, { attempts: 3, readyMs: 400 })), true);
+  const d = base09(); d.timings = [900, ok(1000, { at: 1 })];
   assert.equal(C.validateBackup(d).ok, true, 'export med nya mätposter måste kunna importeras');
+});
+
+// ---------- Omgranskning 11 ----------
+const P11 = { key: '2000000', name: 'Ost', category: 'local:mejeri', categories: ['local:mejeri'], source: 'egen', confirmed: true };
+const ADD11 = (id, itemId, data, at = 1000) => ({ id, at, group: id, type: 'add', itemId, data: { key: '2000000', place: 'kyl', level: 50, amount: null, unit: null, bestBefore: null, ...data } });
+const DS = events => ({ app: 'koket-002', version: 1, products: { '2000000': P11 }, events, placeStats: {}, timings: [] });
+test('N15 eventErrors/validateBackup: nivå och mängd samtidigt avvisas', () => {
+  assert.equal(C.validateBackup(DS([ADD11('a', 'i1', { level: 100, amount: 55, unit: 'g' })])).ok, false);
+  assert.equal(C.validateBackup(DS([ADD11('a', 'i1', {}), { id: 'b', at: 2, group: 'b', type: 'update', itemId: 'i1', data: { level: 50, amount: 30, unit: 'g' } }])).ok, false);
+  assert.equal(C.validateBackup(DS([ADD11('a', 'i1', { level: null, amount: 55, unit: 'g' })])).ok, true, 'enbart mängd är giltigt');
+});
+test('N11 sanitizeDataset: skadat innehåll rensas, rapporteras och resultatet klarar validateBackup', () => {
+  const cases = {
+    'update −5': [ADD11('a', 'i1', {}), { id: 'b', at: 2000, group: 'b', type: 'update', itemId: 'i1', data: { level: null, amount: -5, unit: 'g' } }],
+    'nivå 33': [ADD11('a', 'i1', { level: 33 })],
+    'enhet kg': [ADD11('a', 'i1', {}), { id: 'b', at: 2000, group: 'b', type: 'update', itemId: 'i1', data: { level: null, amount: 5, unit: 'kg' } }],
+    'add utan produkt': [ADD11('a', 'i1', {}), ADD11('b', 'i2', { key: '9999999' })],
+    'nivå+mängd': [ADD11('a', 'i1', { level: 50, amount: 5, unit: 'g' })],
+    'okänt ångramål': [ADD11('a', 'i1', {}), { id: 'b', at: 2000, group: 'b', type: 'undo', target: 'zzz' }],
+  };
+  for (const [name, ev] of Object.entries(cases)) {
+    const raw = { products: { '2000000': P11 }, events: ev, placeStats: {}, timings: [] };
+    const { data, report } = C.sanitizeDataset(raw);
+    assert.equal(C.reportHasIssues(report), true, name + ': ingen rapport');
+    assert.equal(C.validateBackup(data).ok, true, name + ': ' + C.validateBackup(data).errors);
+  }
+  const clean = C.sanitizeDataset({ products: { '2000000': P11 }, events: [ADD11('a', 'i1', {})], placeStats: {}, timings: [] });
+  assert.equal(C.reportHasIssues(clean.report), false, 'ren data får ingen varning');
+  assert.equal(clean.data.events.length, 1);
+});
+test('N14 exportPayload: timings är tal (äldre versioner), timingDetails bär detaljer; återläsning ger samma', () => {
+  const det = { ms: 800, method: 'camera', known: true, path: 'known', painted: true, at: 5, attempts: 2, readyMs: 900 };
+  const S = { products: { '2000000': P11 }, events: [{ ...ADD11('a', 'i1', {}), seq: 0 }], placeStats: {}, timings: [700, det] };
+  const out = C.exportPayload(S, '2026-12-18T00:00:00Z');
+  assert.deepEqual(out.timings, [700, 800]); assert.deepEqual(out.timingDetails, [700, det]);
+  assert.equal('seq' in out.events[0], false);
+  assert.equal(C.validateBackup(out).ok, true);
+  assert.deepEqual(C.importTimings(out), [700, det]);
+  const bad = { ...out, timingDetails: [700, { ...det, ms: 801 }] };
+  assert.equal(C.validateBackup(bad).ok, false, 'timingDetails som inte motsvarar timings avvisas');
+  assert.deepEqual(C.importTimings({ timings: [1, 2] }), [1, 2]);
 });

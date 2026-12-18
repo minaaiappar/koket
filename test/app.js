@@ -1,14 +1,25 @@
 // KÖKET-002 – gränssnitt. All data lagras lokalt i IndexedDB.
 // Version 2B-test: rättningar enligt granskningsrapport 07 (P0-01 … P2-02).
 // 2026-12-18.3-test: rättningar enligt omgranskning 09 (N01–N08, MIG-01, flöde punkt 6).
+// 2026-12-18.4-test: rättningar enligt omgranskning 11 (N09–N17). Se "Lagringsregler" nedan.
 import * as C from './core.js';
 
-export const BUILD = '2026-12-18.3-test';
+// N17: miljön avgörs av sökvägen och styr databas, rubrik och bygg-id. Samma kod i test och produktion.
+export const ENV = location.pathname.includes('/test/') ? 'test' : 'prod';
+export const BUILD = '2026-12-18.4' + (ENV === 'test' ? '-test' : '');
 
-// ---------- Lagring (P0-01) ----------
-// Varje post lagras för sig: händelser (keyPath id) läggs bara till, aldrig skrivs hela listan över.
-// Alla ändringar i en åtgärd görs i EN transaktion. Bekräftelse visas först när transaktionen är klar.
-const DB_NAME = location.pathname.includes('/test/') ? 'koket-002-test' : 'koket-002';
+// ---------- Lagring ----------
+// Lagringsregler (P0-01, N01, N09, N10):
+//  1. Varje post lagras för sig. Händelser läggs bara till (add), skrivs aldrig över.
+//  2. ALLA kontroller som en ändring bygger på görs i SAMMA skrivtransaktion som ändringen.
+//     Inget kontrolleras i efterhand utanför transaktionen och inget återställs automatiskt i efterhand.
+//  3. meta.generation räknas upp vid varje massbyte (import, återställning, förnyad uppgradering).
+//     En vy/ett kort som byggts på en äldre generation får inte skriva (StaleError) – det laddas om.
+//  4. meta.rev räknas upp vid varje skrivning. Import och återställning bekräftas mot det rev som
+//     användaren såg; har något sparats sedan dess avbryts bytet (inget skrivs, användaren får välja igen).
+//  5. En ändring av en förpackning kräver att förpackningen finns i aktuellt lager inne i transaktionen.
+//  6. Bekräftelse visas först när transaktionen är klar (durability 'strict').
+const DB_NAME = ENV === 'test' ? 'koket-002-test' : 'koket-002';
 const DB_VERSION = 2;
 let db;
 function openDb() {
@@ -21,44 +32,23 @@ function openDb() {
       const events = d.createObjectStore('events', { keyPath: 'id' });
       const meta = d.createObjectStore('meta');
       d.createObjectStore('backup');
+      meta.put(1, 'generation'); meta.put(0, 'rev');
       if (old === 1) {
-        // Migrering från version 1 (allt i 'kv'). 'kv' lämnas orörd som reserv (läses, skrivs aldrig).
-        // Skadade poster hoppas över och räknas; dubbla id skrivs aldrig över (första behålls).
-        // Resultatet sparas i meta 'migrationReport' och visas för användaren (MIG-01).
-        const kv = tx.objectStore('kv');
-        const rep = { at: Date.now(), products: 0, productsSkipped: 0, productsRepaired: 0, events: 0, eventsSkipped: 0, duplicateIds: 0, notes: [] };
-        const guard = fn => ev => { try { fn(ev.target.result); } catch (err) { rep.notes.push('fel: ' + (err && err.message || err)); } };
-        kv.get('products').onsuccess = guard(v => {
-          if (v == null) return;
-          if (typeof v !== 'object' || Array.isArray(v)) { rep.notes.push('produktlistan hade fel form'); return; }
-          for (const [k, p] of Object.entries(v)) {
-            if (!p || typeof p !== 'object' || typeof p.key !== 'string' || !p.key) { rep.productsSkipped++; continue; }
-            if (!C.cleanName(p.name)) { rep.productsRepaired++; products.put({ ...p, name: 'Vara ' + p.key }); }
-            else products.put(p);
-            rep.products++;
-          }
-        });
-        kv.get('events').onsuccess = guard(v => {
-          if (v == null) return;
-          if (!Array.isArray(v)) { rep.notes.push('händelselistan hade fel form'); return; }
-          const seen = new Set();
-          v.forEach((x, i) => {
-            if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || !Number.isFinite(x.at) || !C.EVENT_TYPES.includes(x.type)) { rep.eventsSkipped++; return; }
-            if (seen.has(x.id)) { rep.duplicateIds++; return; }
-            seen.add(x.id); events.add({ ...x, seq: i }); rep.events++;
-          });
-        });
-        kv.get('placeStats').onsuccess = guard(v => {
-          const ok = v == null || (typeof v === 'object' && !Array.isArray(v));
-          if (!ok) rep.notes.push('platsstatistiken hade fel form och nollställdes');
-          meta.put(ok && v ? v : {}, 'placeStats');
-        });
-        kv.get('timings').onsuccess = guard(v => {
-          const arr = Array.isArray(v) ? v.filter(Number.isFinite) : [];
-          if (v != null && (!Array.isArray(v) || arr.length !== v.length)) rep.notes.push('tidsmätningar med fel form hoppades över');
-          meta.put(arr, 'timings');
-        });
-        kv.get('lastSave').onsuccess = guard(() => meta.put(rep, 'migrationReport')); // sist i kön: rapporten är komplett
+        // Migrering från version 1 (allt i 'kv'). 'kv' läses men skrivs aldrig (orörd reserv).
+        // N11: datan rensas med EXAKT samma regler som import (C.sanitizeDataset → validateBackup).
+        // Allt som tas bort räknas och beskrivs i meta 'migrationReport' och visas för användaren.
+        const raw = {}, kv = tx.objectStore('kv');
+        ['products', 'events', 'placeStats', 'timings', 'v1WrittenAt'].forEach(k => { kv.get(k).onsuccess = e => { raw[k] = e.target.result; }; });
+        kv.get('lastSave').onsuccess = () => { // sist i kön: alla värden är lästa
+          let out;
+          try { out = C.sanitizeDataset(raw); }
+          catch (err) { out = { data: { products: {}, events: [], placeStats: {}, timings: [] }, report: { products: 0, productsSkipped: 0, productsRepaired: 0, events: 0, eventsSkipped: 0, duplicateIds: 0, notes: ['fel: ' + (err && err.message || err)] } }; }
+          Object.values(out.data.products).forEach(p => products.put(p));
+          out.data.events.forEach(x => events.add(x));
+          meta.put(out.data.placeStats, 'placeStats'); meta.put(out.data.timings, 'timings');
+          meta.put({ at: Date.now(), ...out.report }, 'migrationReport');
+          meta.put(raw.v1WrittenAt || 0, 'v1SyncedAt'); meta.put(out.data.events.length, 'baseCount');
+        };
         meta.put(Date.now(), 'migratedFromV1');
       }
     };
@@ -69,22 +59,27 @@ function openDb() {
 }
 const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const done = tx => new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('avbruten')); });
+const STRICT = { durability: 'strict' };
+// Fel som betyder att åtgärden inte får genomföras eftersom läget har ändrats (inget har skrivits).
+class ConflictError extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
 
-const S = { products: {}, events: [], placeStats: {}, timings: [], lastSave: null, undoFloor: 0, hasBackup: false, backupInfo: null, baseCount: null, migration: null };
+const S = { products: {}, events: [], placeStats: {}, timings: [], lastSave: null, undoFloor: 0, hasBackup: false, backupInfo: null,
+  baseCount: null, migration: null, generation: 0, rev: 0 };
 async function loadAll() {
   const tx = db.transaction(['products', 'events', 'meta', 'backup']);
   const M = tx.objectStore('meta');
-  const [prods, evs, stats, tim, last, floor, bk, base, mig] = await Promise.all([
+  const [prods, evs, stats, tim, last, floor, bk, base, mig, gen, rev] = await Promise.all([
     req(tx.objectStore('products').getAll()), req(tx.objectStore('events').getAll()),
     req(M.get('placeStats')), req(M.get('timings')), req(M.get('lastSave')), req(M.get('undoFloor')),
     req(tx.objectStore('backup').get('previous')), req(M.get('baseCount')), req(M.get('migrationReport')),
+    req(M.get('generation')), req(M.get('rev')),
   ]);
   S.products = Object.fromEntries(prods.map(p => [p.key, p]));
   S.events = C.sortEvents(evs);
   S.placeStats = stats || {}; S.timings = tim || []; S.lastSave = last || null; S.undoFloor = floor || 0;
   S.hasBackup = bk != null;
   S.backupInfo = bk ? { label: bk.label || 'före senaste import', savedAt: bk.savedAt, products: (bk.products || []).length, items: C.buildInventory(C.sortEvents(bk.events || [])).length } : null;
-  S.baseCount = base ?? null; S.migration = mig || null;
+  S.baseCount = base ?? null; S.migration = mig || null; S.generation = gen || 0; S.rev = rev || 0;
 }
 
 let seqCounter = 0;
@@ -92,38 +87,59 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 const newEvent = (e) => ({ id: uid(), at: Date.now(), seq: ++seqCounter, ...e });
 
 // En åtgärd = en transaktion. events: nya händelser; patches: produktändringar (N01);
-// stat: {category, place} att räkna upp; lastSave: dubbelskyddets tidsstämpel; timing: mätpost (N07).
-// N01: produktposter skrivs aldrig som hela (eventuellt inaktuella) objekt. Varje patch läser posten
-// INNE i transaktionen och ändrar bara de fält som åtgärden gäller: { key, set: {fält}, create: {post om den saknas} }.
-// IndexedDB kör skrivtransaktioner mot samma lager i tur och ordning, så läs-ändra-skriv blir atomärt.
-async function commit({ events = [], patches = [], stat = null, lastSave, timing } = {}) {
-  const tx = db.transaction(['products', 'events', 'meta'], 'readwrite');
-  const meta = tx.objectStore('meta'), P = tx.objectStore('products');
-  try {
-    events.forEach(e => tx.objectStore('events').add(e)); // add: ett id kan aldrig skrivas över (N06)
-    patches.forEach(({ key, set = {}, create = null }) => {
-      P.get(key).onsuccess = ev => {
-        const cur = ev.target.result;
-        if (cur) P.put({ ...cur, ...set, key, rev: (cur.rev || 0) + 1 });
-        else if (create) P.put({ ...create, ...set, key, rev: 1 });
-      };
+// stat: {category, place}; lastSave: dubbelskyddets tidsstämpel; timing: mätpost (N07);
+// gen: den generation vyn/kortet byggdes på (krävs för all ändring av lagerdata, N09/N10).
+// Patch: { key, set: {fält}, create: {post om den saknas} }. Utan create måste posten finnas.
+async function commit({ events = [], patches = [], stat = null, lastSave, timing, gen } = {}) {
+  const data = events.length || patches.length;
+  if (data && gen == null) throw new Error('internt fel: generation saknas');
+  const tx = db.transaction(['products', 'events', 'meta'], 'readwrite', STRICT);
+  const M = tx.objectStore('meta'), P = tx.objectStore('products'), E = tx.objectStore('events');
+  let conflict = null;
+  const stop = c => { if (!conflict) conflict = c; try { tx.abort(); } catch (_) {} };
+  const guard = fn => ev => { if (conflict) return; try { fn(ev); } catch (err) { stop(new ConflictError('error', err.message)); } };
+  M.get('generation').onsuccess = guard(ev => {
+    if (data && (ev.target.result || 0) !== gen) return stop(new ConflictError('stale', 'Lagret har bytts ut (import eller återställning) sedan vyn öppnades.'));
+    const write = guard(ev2 => {
+      if (ev2) { // regel 5: målen måste finnas i aktuellt lager / aktuell historik
+        const all = ev2.target.result, inv = new Set(C.buildInventory(C.sortEvents(all)).map(i => i.id)), ids = new Set(all.map(e => e.id));
+        for (const e of events) {
+          if ((e.type === 'update' || e.type === 'remove') && !inv.has(e.itemId)) return stop(new ConflictError('target', 'Förpackningen finns inte längre (ändrad i en annan flik).'));
+          if (e.type === 'undo' && !ids.has(e.target)) return stop(new ConflictError('target', 'Det som skulle ångras finns inte längre.'));
+        }
+      }
+      events.forEach(e => E.add(e)); // add: ett id kan aldrig skrivas över (N06)
+      patches.forEach(({ key, set = {}, create = null }) => {
+        P.get(key).onsuccess = guard(pe => {
+          const cur = pe.target.result;
+          if (cur) P.put({ ...cur, ...set, key, rev: (cur.rev || 0) + 1 });
+          else if (create) P.put({ ...create, ...set, key, rev: 1 });
+          else stop(new ConflictError('target', 'Varan finns inte längre i registret.'));
+        });
+      });
+      if (stat && stat.category) M.get('placeStats').onsuccess = guard(e3 => M.put(C.recordPlaceChoice(e3.target.result || {}, stat.category, stat.place), 'placeStats'));
+      if (lastSave !== undefined) M.put(lastSave, 'lastSave');
+      if (timing != null) M.get('timings').onsuccess = guard(e4 => { const t = e4.target.result || []; t.push(timing); M.put(t.slice(-200), 'timings'); });
+      M.get('rev').onsuccess = guard(e5 => M.put((e5.target.result || 0) + 1, 'rev'));
     });
-    if (stat && stat.category) {
-      meta.get('placeStats').onsuccess = ev => meta.put(C.recordPlaceChoice(ev.target.result || {}, stat.category, stat.place), 'placeStats');
-    }
-    if (lastSave !== undefined) meta.put(lastSave, 'lastSave');
-    if (timing != null) meta.get('timings').onsuccess = ev => { const t = ev.target.result || []; t.push(timing); meta.put(t.slice(-200), 'timings'); };
-  } catch (err) { try { tx.abort(); } catch (_) {} throw err; }
-  await done(tx);
+    if (events.some(e => e.type !== 'add' && e.type !== 'out')) E.getAll().onsuccess = write; else write(null);
+  });
+  try { await done(tx); }
+  catch (err) { if (conflict) throw conflict; throw err; }
   await loadAll();
   channel && channel.postMessage({ type: 'changed' });
 }
 // Fel som betyder att exakt samma händelser redan är sparade (dubbel aktivering, N06).
 const alreadySaved = err => err && err.name === 'ConstraintError';
+const conflictText = err => err instanceof ConflictError && err.kind !== 'error' ? `Inte sparat: ${err.message} Inget ändrades – skanna eller öppna igen.` : null;
 
 // Andra flikar uppdateras när något sparas.
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('koket-002:' + DB_NAME) : null;
-if (channel) channel.onmessage = async () => { await loadAll(); refreshView(); };
+if (channel) channel.onmessage = async () => { await loadAll(); closeIfStale(); refreshView(); };
+// N10: ett öppet kort vars lager har bytts ut i en annan flik stängs (skrivningen skulle ändå avvisas).
+function closeIfStale() {
+  if (current && current.gen != null && current.gen !== S.generation && !saving) { closeAll(); status('Lagret byttes ut i en annan flik (import eller återställning). Kortet stängdes utan att något sparades – skanna igen.'); }
+}
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && db) { await loadAll(); refreshView(); } });
 
 // ---------- Hjälp ----------
@@ -156,6 +172,10 @@ function refreshView() {
 // ---------- Kamera (P1-07) ----------
 const video = $('#video');
 let stream = null, detector = null, scanning = false, busy = false, cooldown = { key: null, until: 0 };
+// V20: 'redo' = skannern väntar på en kod (kamera startad eller föregående kort stängt). Antal avkodningsförsök
+// och tid sedan redo sparas, men appen kan inte veta när en kod faktiskt kom in i bild (se renderSettings).
+let ready = { at: null, attempts: 0 };
+const markReady = () => { ready = { at: performance.now(), attempts: 0 }; };
 const hasDetector = 'BarcodeDetector' in window;
 
 $('#cam-toggle').onclick = () => (stream ? stopCamera() : startCamera());
@@ -165,7 +185,7 @@ async function startCamera() {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     video.srcObject = stream; await video.play();
     $('#cam-toggle').textContent = 'Stäng kamera'; $('#camera-box').classList.add('on');
-    scanning = true; status('Rikta kameran mot streckkoden.'); loop();
+    scanning = true; markReady(); status('Rikta kameran mot streckkoden.'); loop();
   } catch (e) {
     stream && stream.getTracks().forEach(t => t.stop()); stream = null;
     const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
@@ -186,11 +206,16 @@ async function loop() {
       // inte när avkodningen är klar. Tiden från att koden syns i bild till denna bildruta
       // (högst ett skanningsintervall, 120 ms, plus kamerans fördröjning) kan inte mätas i appen.
       const tFrame = performance.now();
+      if (ready.at == null) markReady();
+      ready.attempts++;
       const codes = await detector.detect(video);
       const raw = codes.map(c => c.rawValue).find(v => C.parseCode(v).ok);
       if (raw) {
         const key = C.parseCode(raw).key;
-        if (!(cooldown.key === key && Date.now() < cooldown.until)) handleCode(raw, { t0: tFrame, method: 'camera' });
+        if (!(cooldown.key === key && Date.now() < cooldown.until)) {
+          handleCode(raw, { t0: tFrame, method: 'camera', attempts: ready.attempts, readyAt: ready.at });
+          ready = { at: null, attempts: 0 };
+        }
       }
     } catch (e) { /* enstaka bildrutor kan misslyckas */ }
   }
@@ -220,7 +245,7 @@ async function lookupOFF(key) {
 // current: { parsed, product, timing: { t0, method, path }, opId }
 // timing.path: 'known' = varan fanns i registret, 'off' = hämtad från Open Food Facts, 'new' = inmatad för hand.
 let current = null;
-async function handleCode(raw, { t0, method }) {
+async function handleCode(raw, { t0, method, attempts, readyAt }) {
   const parsed = C.parseCode(raw);
   if (!parsed.ok) { status('Ogiltig streckkod: ' + raw); return; }
   busy = true; navigator.vibrate && navigator.vibrate(40);
@@ -231,20 +256,21 @@ async function handleCode(raw, { t0, method }) {
     const r = await lookupOFF(parsed.key);
     if (r.product) {
       // N01: skapas bara om posten saknas – ett namn som en annan flik sparat skrivs aldrig över.
-      try { await commit({ patches: [{ key: parsed.key, create: r.product }] }); } catch (e) { /* sparas vid registrering */ }
+      try { await commit({ patches: [{ key: parsed.key, create: r.product }], gen: S.generation }); } catch (e) { /* sparas vid registrering */ }
       product = S.products[parsed.key] || r.product;
     }
     else if (r.error) status(`Open Food Facts svarade inte (${r.error}). Lägg till varan själv.`);
   }
-  if (!product) return openNewProduct(parsed, { t0, method, path: 'new' });
-  openCard(parsed, product, { t0, method, path });
+  const timing = { t0, method, attempts, readyAt };
+  if (!product) return openNewProduct(parsed, { ...timing, path: 'new' });
+  openCard(parsed, product, { ...timing, path });
 }
 
 function compact(sel) { $('#camera-box').classList.add('compact'); $('#manual-code').value = ''; $(sel).scrollIntoView({ block: 'start', behavior: 'instant' }); }
 
 // ---------- Okänd vara (V09, P2-01) ----------
 function openNewProduct(parsed, timing) {
-  current = { parsed, timing };
+  current = { parsed, timing, gen: S.generation };
   $('#card').hidden = true; $('#new-product').hidden = false;
   $('#np-code').textContent = parsed.internal ? `Butikskod ${parsed.code} (vikt/pris i koden)` : `EAN ${parsed.code} finns inte i registret eller Open Food Facts.`;
   $('#new-product').reset(); $('#np-error').hidden = true; compact('#new-product'); $('#np-name').focus();
@@ -258,7 +284,8 @@ const saveNewProduct = locked(async () => {
   $('#np-name').removeAttribute('aria-invalid');
   const cat = 'local:' + $('#np-cat').value, key = current.parsed.key;
   const set = { name, brand: $('#np-brand').value.trim(), size: $('#np-size').value.trim(), categories: [cat], category: cat, source: 'egen', confirmed: true };
-  try { await commit({ patches: [{ key, set, create: { key } }] }); } catch (err) { status('Kunde inte spara varan: ' + err.message); return; }
+  try { await commit({ patches: [{ key, set, create: { key } }], gen: current.gen }); }
+  catch (err) { status(conflictText(err) || 'Kunde inte spara varan: ' + err.message); if (err instanceof ConflictError) closeAll(); return; }
   openCard(current.parsed, S.products[key], current.timing); // mäts, men räknas inte som känd vara i V20
 });
 
@@ -270,7 +297,7 @@ const saveNewProduct = locked(async () => {
 // Dubblettfrågan (V14) måste besvaras innan någon sparknapp visas.
 // N06: varje kort får ett åtgärds-id; händelsernas id = åtgärds-id:löpnummer. Samma åtgärd två gånger ger
 // samma id → databasen avvisar den andra (ConstraintError). Dessutom spärr ('saving') som slår till synkront.
-let sel = { place: 'skafferi', qty: 1, newOpen: true, dupOk: true, home: [] };
+let sel = { place: 'skafferi', qty: 1, mode: 'new', dupOk: true, home: [] };
 let saving = false;
 function locked(fn) {
   return async (...a) => {
@@ -280,41 +307,53 @@ function locked(fn) {
   };
 }
 function openCard(parsed, product, timing) {
-  current = { parsed, product, timing, opId: uid() };
-  const home = inventory().filter(i => i.key === parsed.key);
+  current = { parsed, product, timing, opId: uid(), gen: S.generation };
+  const home = sortPacks(inventory().filter(i => i.key === parsed.key));
   const dup = C.isProbableDuplicate(S.lastSave, parsed.key, Date.now());
-  sel = { place: C.suggestPlace(product, S.placeStats), qty: 1, newOpen: !home.length, dupOk: !dup, home };
+  // mode: 'edit' = ändra befintlig (standard när varan finns hemma), 'new' = lägg till ny. Lägena utesluter varandra.
+  sel = { place: C.suggestPlace(product, S.placeStats), qty: 1, mode: home.length ? 'edit' : 'new', dupOk: !dup, home };
   $('#new-product').hidden = true; $('#card').hidden = false;
   $('#p-name').textContent = product.name;
   $('#p-meta').textContent = [product.brand, product.size, parsed.internal ? 'butikskod' : parsed.code].filter(Boolean).join(' · ');
   $('#p-source').textContent = product.source === 'off' ? (product.confirmed ? 'Open Food Facts' : 'Open Food Facts – ej bekräftad') : 'Eget register';
+  // N13: finns ingen förpackning kvar erbjuds bara "lägg till ny" (eller Avbryt).
   $('#dup-box').hidden = !dup;
+  $('#dup-text').textContent = home.length ? 'Samma vara sparades nyss. Är det en förpackning till?' : 'Samma vara sparades nyss, och inget finns kvar hemma. Lägga till en ny förpackning?';
+  $('#dup-yes').textContent = home.length ? 'Ja, en förpackning till' : 'Ja, lägg till ny';
+  $('#dup-no').hidden = !home.length;
   $('#more').open = false; $('#amount').value = ''; $('#best-before').value = ''; $('#amount-error').hidden = true;
   $('#edit-more').open = false; $('#edit-amount').value = ''; $('#edit-amount-error').hidden = true;
   $('#slut-box').hidden = true;
   status(''); renderCard(); compact('#card');
 }
-const packText = i => `${C.PLACE_LABEL[i.place]} · ${levelText(i)}${i.bestBefore ? ' · bf ' + i.bestBefore : ''}`;
+// N16: stabil ordning och identifierare per förpackning (nummer på kortet + kort id + när den lades in).
+const sortPacks = list => [...list].sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+const shortId = id => '#' + String(id).replace(/[^0-9a-z]/gi, '').slice(-4).toLowerCase();
+const when = t => new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const packText = (i, n) => `Förpackning ${n + 1}: ${C.PLACE_LABEL[i.place]} · ${levelText(i)}${i.bestBefore ? ' · bf ' + i.bestBefore : ''} · inlagd ${when(i.createdAt)} (${shortId(i.id)})`;
 function renderCard() {
-  const { home } = sel, hasHome = home.length > 0;
-  $('#edit-box').hidden = !hasHome || !sel.dupOk;
-  $('#new-box').hidden = !sel.dupOk || !sel.newOpen;
-  $('#open-new').hidden = sel.newOpen;
+  const { home } = sel, hasHome = home.length > 0, edit = sel.mode === 'edit' && hasHome;
+  // Dok 11 punkt 7: efter "Lägg till ny" visas inga ändringsknappar för befintliga förpackningar, och tvärtom.
+  $('#edit-box').hidden = !sel.dupOk || !edit;
+  $('#new-box').hidden = !sel.dupOk || edit;
+  $('#open-new').hidden = !edit;
+  $('#back-edit').hidden = edit || !hasHome;
   $('#new-h').hidden = !hasHome;
   $('#edit-rows').innerHTML = home.map((i, n) => `<div class="edit-row" data-id="${esc(i.id)}">
-      <span class="what" id="pk-${n}">${esc(packText(i))}</span>
+      <span class="what" id="pk-${n}">${esc(packText(i, n))}</span>
       <div class="levels" role="group" aria-labelledby="pk-${n}">${C.LEVELS.map(l => `<button type="button" data-l="${l}" class="${i.level === l && i.amount == null ? 'on' : ''}"
-        aria-label="${esc(packText(i))}: ändra till ${l === 0 ? 'slut' : l + ' %'}">${l === 0 ? 'SLUT' : l + ' %'}</button>`).join('')}</div></div>`).join('');
+        aria-label="${esc(packText(i, n))}: ändra till ${l === 0 ? 'slut' : l + ' %'}">${l === 0 ? 'SLUT' : l + ' %'}</button>`).join('')}</div></div>`).join('');
   $('#edit-rows').querySelectorAll('.edit-row').forEach(row => row.querySelectorAll('button').forEach(b =>
     b.onclick = () => saveEdit(row.dataset.id, { level: Number(b.dataset.l), amount: null })));
-  $('#edit-pack').innerHTML = home.map(i => `<option value="${esc(i.id)}">${esc(packText(i))}</option>`).join('');
+  $('#edit-pack').innerHTML = home.map((i, n) => `<option value="${esc(i.id)}">${esc(packText(i, n))}</option>`).join('');
   $('#edit-pack-row').hidden = home.length < 2;
   renderPlace(); $('#qty').textContent = sel.qty;
   $('#level-label').textContent = hasHome ? 'Ny förpackning – hur mycket finns kvar? (sparar direkt)' : 'Hur mycket finns kvar? (sparar direkt)';
 }
-$('#open-new').onclick = () => { sel.newOpen = true; renderCard(); $('#place-buttons button.on')?.focus(); };
-$('#dup-yes').onclick = () => { sel.dupOk = true; sel.newOpen = true; $('#dup-box').hidden = true; renderCard(); $('#place-buttons button.on')?.focus(); };
-$('#dup-no').onclick = () => { sel.dupOk = true; sel.newOpen = false; $('#dup-box').hidden = true; renderCard(); $('#edit-rows button')?.focus(); };
+$('#open-new').onclick = () => { sel.mode = 'new'; renderCard(); $('#place-buttons button.on')?.focus(); };
+$('#back-edit').onclick = () => { sel.mode = 'edit'; $('#slut-box').hidden = true; renderCard(); $('#edit-rows button')?.focus(); };
+$('#dup-yes').onclick = () => { sel.dupOk = true; sel.mode = 'new'; $('#dup-box').hidden = true; renderCard(); $('#place-buttons button.on')?.focus(); };
+$('#dup-no').onclick = () => { if (!sel.home.length) return; sel.dupOk = true; sel.mode = 'edit'; $('#dup-box').hidden = true; renderCard(); $('#edit-rows button')?.focus(); };
 function renderPlace() {
   $('#place-buttons').innerHTML = C.PLACES.map(p => `<button type="button" data-p="${p}" class="${p === sel.place ? 'on' : ''}" aria-pressed="${p === sel.place}">${C.PLACE_LABEL[p]}</button>`).join('');
   $('#place-buttons').querySelectorAll('button').forEach(b => b.onclick = () => { sel.place = b.dataset.p; $('#slut-box').hidden = true; renderPlace(); });
@@ -336,7 +375,7 @@ $('#edit-save-amount').onclick = () => {
   saveEdit($('#edit-pack').value, { level: null, amount: r.value, unit: $('#edit-unit').value });
 };
 $('#cancel-card').onclick = closeAll;
-function closeAll() { $('#camera-box').classList.remove('compact'); $('#card').hidden = true; $('#new-product').hidden = true; current = null; busy = false; if (stream) status('Rikta kameran mot streckkoden.'); }
+function closeAll() { $('#camera-box').classList.remove('compact'); $('#card').hidden = true; $('#new-product').hidden = true; current = null; busy = false; if (stream) { markReady(); status('Rikta kameran mot streckkoden.'); } }
 
 function onLevel(level) {
   if (level === 0) return slutNew();
@@ -352,16 +391,17 @@ const nextFrame = (maxMs = 500) => new Promise(r => {
 // Sparar en åtgärd från kortet. Körs under spärr (N06); händelse-id är deterministiska per kort.
 const finish = locked(async (events, text, group, { learn } = {}) => {
   if (!current || !current.opId) return; // kortet är redan stängt (sen andra aktivering)
-  const { parsed, product, timing, opId } = current;
+  const { parsed, product, timing, opId, gen } = current;
   const now = Date.now();
   events.forEach((e, i) => { e.id = `${opId}:${i}`; });
   const set = learn ? { lastPlace: sel.place, confirmed: true } : { confirmed: true };
   let dupe = false;
   try {
     await commit({ events, patches: [{ key: parsed.key, set, create: product }], stat: learn ? { category: product.category, place: sel.place } : null,
-      lastSave: { key: parsed.key, at: now } });
+      lastSave: { key: parsed.key, at: now }, gen });
   } catch (err) {
     if (alreadySaved(err)) dupe = true; // exakt denna åtgärd finns redan – inget nytt sparas
+    else if (conflictText(err)) { toast(conflictText(err), null); closeAll(); return; } // N09/N10: kortet är inaktuellt
     else { toast('Kunde inte spara – inget ändrades. ' + (err && err.message || ''), null); return; }
   }
   current.opId = null; // kortet kan inte spara en gång till
@@ -373,6 +413,7 @@ const finish = locked(async (events, text, group, { learn } = {}) => {
     const painted = await nextFrame();
     const ms = Math.round(performance.now() - timing.t0);
     const entry = { ms, method: timing.method, known: timing.path === 'known', path: timing.path, painted, at: Date.now() };
+    if (timing.method === 'camera' && timing.readyAt != null) { entry.attempts = timing.attempts; entry.readyMs = Math.max(ms, Math.round(performance.now() - timing.readyAt)); }
     try { await commit({ timing: entry }); } catch (_) { /* mätpunkt går förlorad, registreringen är redan sparad */ }
   }
 });
@@ -394,7 +435,8 @@ function saveEdit(itemId, q) {
   if (!it) return;
   const data = q.level === 0 ? { level: 0, amount: null } : { level: q.level ?? null, amount: q.amount ?? null, unit: q.unit ?? null };
   const label = q.level === 0 ? 'SLUT' : q.level != null ? q.level + ' %' : `${q.amount} ${q.unit}`;
-  return finish([newEvent({ group, type: 'update', itemId: it.id, data })], `${current.product.name} i ${C.PLACE_LABEL[it.place]}: ändrad från ${levelText(it)} till ${label}`, group);
+  const n = sel.home.indexOf(it);
+  return finish([newEvent({ group, type: 'update', itemId: it.id, data })], `${current.product.name}, förpackning ${n + 1} (${shortId(it.id)}) i ${C.PLACE_LABEL[it.place]}: ändrad från ${levelText(it)} till ${label}`, group);
 }
 
 // SLUT i "Lägg till ny" (P1-02): bara vald plats, annars fråga.
@@ -438,7 +480,7 @@ async function undoGroup(group) {
   const targets = C.undoTargets(S.events, group);
   if (!targets.length) { status('Det fanns inget kvar att ångra.'); return; }
   try {
-    await commit({ events: targets.map(t => newEvent({ type: 'undo', target: t.id })), lastSave: null });
+    await commit({ events: targets.map(t => newEvent({ type: 'undo', target: t.id })), lastSave: null, gen: S.generation });
   } catch (err) { toast('Kunde inte ångra: ' + err.message, null); return; }
   cooldown = { key: null, until: 0 };
   toast('Ångrat.', null);
@@ -449,7 +491,7 @@ async function undoLatest() {
   const e = C.lastUndoable(S.events, S.undoFloor);
   if (!e) return;
   if (e.group) return undoGroup(e.group);
-  try { await commit({ events: [newEvent({ type: 'undo', target: e.id })], lastSave: null }); } catch (err) { toast('Kunde inte ångra: ' + err.message, null); }
+  try { await commit({ events: [newEvent({ type: 'undo', target: e.id })], lastSave: null, gen: S.generation }); } catch (err) { toast('Kunde inte ångra: ' + err.message, null); }
   refreshView();
 }
 
@@ -461,7 +503,7 @@ function emptyFilter(box, f, inputSel, render) {
 }
 function renderStock(focus) {
   const raw = $('#stock-filter').value.trim(), f = raw.toLowerCase(), now = Date.now();
-  const inv = inventory();
+  const inv = inventory(), gen = S.generation;
   let total = 0;
   const html = C.PLACES.map(place => {
     const items = inv.filter(i => i.place === place).map(i => ({ ...i, p: S.products[i.key] || { name: i.key } }))
@@ -487,8 +529,8 @@ function renderStock(focus) {
       el.dataset.busy = '1';
       const data = b.dataset.ok ? {} : { level: Number(b.dataset.l), amount: null };
       const group = uid();
-      try { await commit({ events: [newEvent({ group, type: 'update', itemId: el.dataset.id, data })] }); }
-      catch (err) { delete el.dataset.busy; toast('Kunde inte spara: ' + err.message, null); return; }
+      try { await commit({ events: [newEvent({ group, type: 'update', itemId: el.dataset.id, data })], gen }); }
+      catch (err) { delete el.dataset.busy; toast(conflictText(err) || 'Kunde inte spara: ' + err.message, null); await loadAll(); renderStock(); return; }
       renderStock({ id: el.dataset.id, l: b.dataset.l, ok: b.dataset.ok });
       toast(b.dataset.ok ? 'Saldot bekräftat' : (Number(b.dataset.l) === 0 ? 'Markerad som slut' : 'Nivån ändrad'), group);
     });
@@ -503,6 +545,7 @@ function renderStock(focus) {
 // ---------- Register (V10, P2-01) ----------
 $('#reg-filter').oninput = renderRegister;
 function renderRegister() {
+  const gen = S.generation;
   const raw = $('#reg-filter').value.trim(), f = raw.toLowerCase();
   const list = Object.values(S.products).filter(p => !f || p.name.toLowerCase().includes(f) || p.key.includes(f)).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   const box = $('#reg-list');
@@ -522,24 +565,26 @@ function renderRegister() {
     }
     err.hidden = true; inp.removeAttribute('aria-invalid');
     // N01: bara det ändrade fältet skrivs; övriga fält läses från databasen i samma transaktion.
-    try { await commit({ patches: [{ key: p.key, set: { [inp.dataset.f]: v, confirmed: true } }] }); toast('Sparat', null); }
-    catch (e) { toast('Kunde inte spara: ' + e.message, null); }
+    try { await commit({ patches: [{ key: item.dataset.k, set: { [inp.dataset.f]: v, confirmed: true } }], gen }); toast('Sparat', null); }
+    catch (e) { toast(conflictText(e) || 'Kunde inte spara: ' + e.message, null); await loadAll(); renderRegister(); }
   });
 }
 
 // ---------- Mer: svarstid, backup, historik ----------
 function renderSettings() {
   // N07: V20 räknas bara på kameraskanning av känd vara. Övriga mätningar redovisas separat.
-  const v = C.v20Stats(S.timings);
-  $('#timing').textContent = (v.n ? `V20: median ${(v.median / 1000).toFixed(1)} s, 95:e percentil ${(v.p95 / 1000).toFixed(1)} s, över ${v.n} kameraskanningar av kända varor `
-      + `(från bildrutan med koden till sparat och bekräftat). Mål: median högst 3,0 s.` : 'V20: inga kameraskanningar av kända varor ännu.')
-    + (v.excluded ? ` ${v.excluded} andra mätningar (manuell kod, ny vara eller Open Food Facts-uppslag) ingår inte.` : '')
-    + ' Tiden innan koden når appen (kamerastart, sikte) mäts inte här.';
+  const v = C.v20Stats(S.timings), sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+  // Dok 11 punkt 8: intern mätning och faktisk användartid hålls isär.
+  $('#timing').textContent = (v.n ? `Intern mätning (appen): median ${sec(v.median)}, 95:e percentil ${sec(v.p95)} över ${v.n} kameraskanningar av kända varor, `
+      + `från bildrutan där koden avkodades till sparat och ritat kvitto.` : 'Intern mätning (appen): inga kameraskanningar av kända varor ännu.')
+    + (v.readyN ? ` Från "redo att skanna" till kvitto (inkl. siktning och ${v.attemptsMedian != null ? 'i median ' + v.attemptsMedian : 'alla'} avkodningsförsök, en övre gräns): median ${sec(v.readyMedian)}, 95:e percentil ${sec(v.readyP95)}.` : '')
+    + (v.excluded ? ` ${v.excluded} andra mätningar (manuell kod, ny vara, Open Food Facts-uppslag eller ej ritat kvitto) ingår inte.` : '')
+    + ' Faktisk användartid (från att koden syns till att kvittot syns) kräver extern mätning på telefonen och är inte verifierad. Mål V20: median högst 3,0 s.';
   $('#restore-btn').hidden = !S.hasBackup;
   if (S.backupInfo) $('#restore-btn').textContent = `Återställ reservdata (${S.backupInfo.label})`;
   if (!S.hasBackup) $('#restore-confirm').hidden = true;
-  const mg = S.migration, lost = mg ? mg.productsSkipped + mg.eventsSkipped + mg.duplicateIds + mg.notes.length : 0;
-  $('#migration-note').hidden = !lost && !(mg && mg.productsRepaired);
+  const mg = S.migration;
+  $('#migration-note').hidden = !C.reportHasIssues(mg);
   if (mg) $('#migration-note').textContent = `Uppgraderingen från den äldre versionen flyttade ${mg.products} varor och ${mg.events} händelser. `
     + `Överhoppat: ${mg.productsSkipped} varor, ${mg.eventsSkipped} händelser, ${mg.duplicateIds} dubbla id${mg.notes.length ? ' (' + mg.notes.join('; ') + ')' : ''}. `
     + `${mg.productsRepaired ? mg.productsRepaired + ' varor saknade namn och fick ett tillfälligt. ' : ''}Originaldatan finns kvar orörd i appens lagring.`;
@@ -558,13 +603,16 @@ function renderSettings() {
   const u = $('#undo-hist'); if (u) u.onclick = undoLatest;
 }
 
+// N14: exportformat 1 med tillägg timingDetails (se core.js exportPayload). Exporten kontrolleras mot samma
+// validering som import innan den lämnas ut, så att en fil som inte kan återläsas aldrig skapas tyst.
 function exportData() {
-  return { app: 'koket-002', version: 1, exportedAt: new Date().toISOString(), products: S.products,
-    events: S.events.map(({ seq, ...e }) => e), placeStats: S.placeStats, timings: S.timings };
+  return C.exportPayload(S, new Date().toISOString());
 }
 $('#export').onclick = async () => {
   await loadAll();
   const data = exportData();
+  const chk = C.validateBackup(data);
+  if (!chk.ok) status('Varning: exporten klarar inte appens egen kontroll (' + chk.errors[0] + '). Filen skapas ändå, så att inget går förlorat.');
   const name = `koket-lager-${new Date().toLocaleDateString('sv-SE')}.json`;
   const file = new File([JSON.stringify(data, null, 1)], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -573,52 +621,69 @@ $('#export').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 
-// ---------- Import (P0-02, P1-06, N04) och återställning (N02) ----------
+// ---------- Import (P0-02, P1-06, N04, N12) och återställning (N02, N09) ----------
 $('#import-btn').onclick = () => { clearPendingImport(); $('#import').click(); };
-let pendingImport = null;
-// N04: en bekräftelse gäller bara den fil som just valts. Varje nytt filval nollställer den först.
+let pendingImport = null, importSeq = 0;
+// N04/N12: en bekräftelse gäller bara den fil som valdes SIST. Varje filval får ett löpnummer; svar från
+// en äldre läsning (som blir klar efter ett nyare val) kastas.
 function clearPendingImport() { pendingImport = null; $('#import-confirm').hidden = true; }
 $('#import').onchange = async e => {
+  const my = ++importSeq;
   clearPendingImport();
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
+  let text;
+  try { text = await f.text(); } catch (err) { if (my === importSeq) toast('Importen avbröts: filen kunde inte läsas. Inget ändrades.', null); return; }
+  if (my !== importSeq) return; // ett nyare filval har gjorts
   let d;
-  try { d = JSON.parse(await f.text()); } catch (err) { return toast('Importen avbröts: filen är inte giltig JSON. Inget ändrades.', null); }
+  try { d = JSON.parse(text); } catch (err) { return toast('Importen avbröts: filen är inte giltig JSON. Inget ändrades.', null); }
   const v = C.validateBackup(d);
   if (!v.ok) { return toast(`Importen avbröts: ${v.errors[0]}${v.errors.length > 1 ? ` (+${v.errors.length - 1} fel till)` : ''} Inget ändrades.`, null); }
-  pendingImport = d;
-  $('#import-text').textContent = `Filen innehåller ${v.summary.products} varor, ${v.summary.events} händelser och ${v.summary.items} förpackningar i lager. Ersätta appens data? Nuvarande data sparas som reserv.`;
+  await loadAll();
+  if (my !== importSeq) return;
+  // Regel 4: bekräftelsen gäller det läge användaren ser nu (rev). Ändras något innan Ersätt, avbryts bytet.
+  pendingImport = { d, rev: S.rev, seq: my };
+  $('#import-text').textContent = `Filen innehåller ${v.summary.products} varor, ${v.summary.events} händelser och ${v.summary.items} förpackningar i lager. `
+    + `Ersätta appens data (${Object.keys(S.products).length} varor, ${inventory().length} förpackningar)? Nuvarande data sparas som reserv.`;
   $('#import-confirm').hidden = false; $('#import-yes').focus();
 };
 $('#import-no').onclick = () => { clearPendingImport(); $('#import-btn').focus(); };
 $('#import-yes').onclick = async () => {
-  const d = pendingImport; clearPendingImport();
-  if (!d) return;
-  try { await replaceAll(d); }
-  catch (err) { await loadAll(); refreshView(); return toast('Importen misslyckades och avbröts. Inget ändrades. (' + (err && err.message || err) + ')', null); }
+  const pi = pendingImport; clearPendingImport();
+  if (!pi || pi.seq !== importSeq) return;
+  try { await replaceAll(pi.d, pi.rev); }
+  catch (err) {
+    await loadAll(); refreshView();
+    if (err instanceof ConflictError && err.kind === 'changed') return toast('Importen avbröts: något sparades efter att du valde filen. Inget ändrades – välj filen igen.', null);
+    return toast('Importen misslyckades och avbröts. Inget ändrades. (' + (err && err.message || err) + ')', null);
+  }
   toast('Importen klar.', null); // ingen Ångra-knapp: använd "Återställ reservdata"
   refreshView();
 };
 // N02: återställning är ett BYTE. Nuvarande data (inklusive registreringar efter importen) sparas som ny
 // reserv i samma transaktion, så ett andra tryck byter tillbaka. Användaren ser först vad som påverkas.
+let pendingRestore = null;
 $('#restore-btn').onclick = async () => {
   await loadAll();
   if (!S.backupInfo) return;
   const later = S.baseCount == null ? null : Math.max(0, S.events.length - S.baseCount);
   const inv = inventory().length;
+  pendingRestore = { rev: S.rev };
   $('#restore-text').textContent = `Reservdatan (${S.backupInfo.label}) har ${S.backupInfo.products} varor och ${S.backupInfo.items} förpackningar. `
     + `Appen har nu ${Object.keys(S.products).length} varor och ${inv} förpackningar`
     + (later ? `, varav ${later} registreringar gjorda efter ${S.backupInfo.label.replace(/^före /, '')}` : '') + '. '
     + 'Nuvarande data raderas inte: den blir ny reserv och kan bytas tillbaka med samma knapp.';
   $('#restore-confirm').hidden = false; $('#restore-yes').focus();
 };
-$('#restore-no').onclick = () => { $('#restore-confirm').hidden = true; $('#restore-btn').focus(); };
-let restoring = false;
+$('#restore-no').onclick = () => { pendingRestore = null; $('#restore-confirm').hidden = true; $('#restore-btn').focus(); };
 $('#restore-yes').onclick = async () => {
-  if (restoring) return; restoring = true; $('#restore-confirm').hidden = true;
-  try { await swapBackup('före återställning ' + new Date().toLocaleString('sv-SE')); toast('Reservdatan är återställd. Föregående data finns kvar som reserv.', null); }
-  catch (err) { toast('Kunde inte återställa – inget ändrades. ' + err.message, null); }
-  finally { restoring = false; }
+  const pr = pendingRestore; pendingRestore = null; $('#restore-confirm').hidden = true;
+  if (!pr) return;
+  try { await swapBackup('före återställning ' + new Date().toLocaleString('sv-SE'), pr.rev); toast('Reservdatan är återställd. Föregående data finns kvar som reserv.', null); }
+  catch (err) {
+    await loadAll();
+    toast(err instanceof ConflictError && err.kind === 'changed' ? 'Återställningen avbröts: något sparades under tiden. Inget ändrades – försök igen.' : 'Kunde inte återställa – inget ändrades. ' + err.message, null);
+  }
   refreshView();
 };
 
@@ -629,65 +694,108 @@ const snapshot = (P, E, M, cb) => {
       M.get('placeStats').onsuccess = ev3 => { old.placeStats = ev3.target.result || {};
         M.get('timings').onsuccess = ev4 => { old.timings = ev4.target.result || []; cb(old); }; }; }; };
 };
-// Skriver ett helt dataset (produkter som lista eller objekt, händelser) i given transaktion.
-function writeAll(P, E, M, data) {
+// Skriver ett helt dataset i given transaktion och räknar upp generationen (regel 3).
+// Därefter läses allt tillbaka I SAMMA transaktion och jämförs (N09: ingen kontroll i efterhand).
+function writeAll(tx, P, E, M, data, stop, then) {
+  const prods = Array.isArray(data.products) ? data.products : Object.values(data.products);
+  const evs = data.events.map((x, i) => ({ ...x, seq: x.seq ?? i }));
   P.clear(); E.clear();
-  (Array.isArray(data.products) ? data.products : Object.values(data.products)).forEach(p => P.put(p));
-  data.events.forEach((x, i) => E.add({ ...x, seq: x.seq ?? i }));
+  prods.forEach(p => P.put(p));
+  evs.forEach(x => E.add(x));
   M.put(data.placeStats || {}, 'placeStats'); M.put(data.timings || [], 'timings');
-  M.delete('lastSave'); M.put(Date.now(), 'undoFloor'); M.put(data.events.length, 'baseCount');
+  M.delete('lastSave'); M.put(Date.now(), 'undoFloor'); M.put(evs.length, 'baseCount');
+  M.get('generation').onsuccess = g => M.put((g.target.result || 0) + 1, 'generation');
+  M.get('rev').onsuccess = r => M.put((r.target.result || 0) + 1, 'rev');
+  P.getAll().onsuccess = pa => E.getAllKeys().onsuccess = ek => {
+    const keys = new Set(ek.target.result);
+    const ok = pa.target.result.length === prods.length && keys.size === evs.length && evs.every(x => keys.has(x.id));
+    if (!ok) return stop(new ConflictError('error', 'återläsningen stämde inte'));
+    then && then();
+  };
 }
-// Byter all data i EN transaktion. Avbryts den skrivs inget. Föregående data sparas i 'backup'.
-async function replaceAll(d) {
-  const tx = db.transaction(['products', 'events', 'meta', 'backup'], 'readwrite');
+// Gemensam ram: läs rev och kontrollera mot det användaren bekräftade, kör body, avbryt allt vid fel.
+async function bulk(expectRev, body) {
+  const tx = db.transaction(['products', 'events', 'meta', 'backup'], 'readwrite', STRICT);
   const P = tx.objectStore('products'), E = tx.objectStore('events'), M = tx.objectStore('meta'), B = tx.objectStore('backup');
-  const step = fn => (...a) => { try { fn(...a); } catch (err) { try { tx.abort(); } catch (_) {} } };
-  snapshot(P, E, M, step(old => {
-    B.put({ savedAt: Date.now(), label: 'före import ' + new Date().toLocaleString('sv-SE'), ...old }, 'previous');
-    writeAll(P, E, M, d);
-  }));
-  await done(tx);
-  await loadAll();
-  // Återläsning: kontrollera att innehållet blev exakt det som importerades.
-  const same = Object.keys(S.products).length === Object.keys(d.products).length && S.events.length === d.events.length
-    && d.events.every(x => S.events.some(y => y.id === x.id));
-  if (!same) { await swapBackup(null); throw new Error('återläsningen stämde inte, föregående data återställd'); }
-  channel && channel.postMessage({ type: 'changed' });
-}
-// Byter nuvarande data mot reserven i EN transaktion. label = etikett för den data som blir ny reserv;
-// null = ingen ny reserv (används bara när en import misslyckats vid återläsning).
-async function swapBackup(label) {
-  const tx = db.transaction(['products', 'events', 'meta', 'backup'], 'readwrite');
-  const P = tx.objectStore('products'), E = tx.objectStore('events'), M = tx.objectStore('meta'), B = tx.objectStore('backup');
-  let expect = null;
-  const step = fn => (...a) => { try { fn(...a); } catch (err) { try { tx.abort(); } catch (_) {} } };
-  B.get('previous').onsuccess = step(ev => {
-    const b = ev.target.result;
-    if (!b) { tx.abort(); return; }
-    snapshot(P, E, M, step(cur => {
-      if (label) B.put({ savedAt: Date.now(), label, ...cur }, 'previous'); else B.delete('previous');
-      writeAll(P, E, M, b);
-      expect = { products: b.products.length, events: b.events.length };
-    }));
+  let conflict = null;
+  const stop = c => { if (!conflict) conflict = c; try { tx.abort(); } catch (_) {} };
+  const step = fn => (...a) => { if (conflict) return; try { fn(...a); } catch (err) { stop(new ConflictError('error', err.message)); } };
+  M.get('rev').onsuccess = step(ev => {
+    if (expectRev != null && (ev.target.result || 0) !== expectRev) return stop(new ConflictError('changed', 'läget ändrades'));
+    body({ tx, P, E, M, B, stop, step });
   });
-  await done(tx);
+  try { await done(tx); } catch (err) { if (conflict) throw conflict; throw err; }
   await loadAll();
-  if (expect && (Object.keys(S.products).length !== expect.products || S.events.length !== expect.events)) throw new Error('återläsningen stämde inte');
   channel && channel.postMessage({ type: 'changed' });
+}
+// Byter all data mot en importerad fil. Föregående data sparas i 'backup'.
+function replaceAll(d, expectRev) {
+  const data = { ...d, timings: C.importTimings(d) };
+  return bulk(expectRev, ({ tx, P, E, M, B, stop, step }) => snapshot(P, E, M, step(old => {
+    B.put({ savedAt: Date.now(), label: 'före import ' + new Date().toLocaleString('sv-SE'), ...old }, 'previous');
+    writeAll(tx, P, E, M, data, stop);
+  })));
+}
+// Byter nuvarande data mot reserven. Nuvarande data blir ny reserv med etiketten label.
+function swapBackup(label, expectRev) {
+  return bulk(expectRev, ({ tx, P, E, M, B, stop, step }) => {
+    B.get('previous').onsuccess = step(ev => {
+      const b = ev.target.result;
+      if (!b) return stop(new ConflictError('error', 'ingen reserv finns'));
+      snapshot(P, E, M, step(cur => {
+        B.put({ savedAt: Date.now(), label, ...cur }, 'previous');
+        writeAll(tx, P, E, M, b, stop);
+      }));
+    });
+  });
+}
+// Förnyad uppgradering (återgångskedjan): har ett återgångsbygge skrivit i 'kv' efter senaste
+// synkronisering tas den datan in, rensad med samma regler som migreringen. Nuvarande v2-data blir reserv.
+async function resyncFromV1IfNewer() {
+  const tx0 = db.transaction(['kv', 'meta']);
+  const [written, synced] = await Promise.all([req(tx0.objectStore('kv').get('v1WrittenAt')), req(tx0.objectStore('meta').get('v1SyncedAt'))]);
+  if (!written || written <= (synced || 0)) return false;
+  let report = null;
+  const tx = db.transaction(['products', 'events', 'meta', 'backup', 'kv'], 'readwrite', STRICT);
+  const P = tx.objectStore('products'), E = tx.objectStore('events'), M = tx.objectStore('meta'), B = tx.objectStore('backup'), K = tx.objectStore('kv');
+  let conflict = null;
+  const stop = c => { if (!conflict) conflict = c; try { tx.abort(); } catch (_) {} };
+  const raw = {};
+  ['products', 'events', 'placeStats', 'timings', 'v1WrittenAt'].forEach(k => { K.get(k).onsuccess = e => { raw[k] = e.target.result; }; });
+  K.get('lastSave').onsuccess = () => {
+    try {
+      const out = C.sanitizeDataset(raw); report = out.report;
+      snapshot(P, E, M, cur => {
+        B.put({ savedAt: Date.now(), label: 'före förnyad uppgradering ' + new Date().toLocaleString('sv-SE'), ...cur }, 'previous');
+        writeAll(tx, P, E, M, out.data, stop);
+        M.put({ at: Date.now(), resync: true, ...out.report }, 'migrationReport');
+        M.put(raw.v1WrittenAt, 'v1SyncedAt');
+      });
+    } catch (err) { stop(new ConflictError('error', err.message)); }
+  };
+  try { await done(tx); } catch (err) { status('Data från den äldre versionen kunde inte tas in: ' + (conflict || err).message + '. Inget ändrades.'); return false; }
+  await loadAll();
+  status('Data från den äldre versionen (återgång) är nyare och har tagits in. Föregående data finns som reserv under Mer.'
+    + (C.reportHasIssues(report) ? ' Obs: skadade poster hoppades över – se Mer.' : ''));
+  return true;
 }
 
 // ---------- Start ----------
 (async () => {
   $('#build').textContent = BUILD;
+  // N17: miljömärkning från samma kod. Testversionen märks TEST; produktion har ingen märkning.
+  document.title = ENV === 'test' ? 'Köket TEST – Virtuellt kök' : 'Köket – Virtuellt kök';
+  if (ENV === 'test') $('#env-badge').hidden = false; else $('#env-badge').remove();
   if (!hasDetector) {
     document.body.classList.add('no-scan');
     status('Kameraskanning finns inte i den här webbläsaren. Skriv streckkoden ovan, eller öppna appen i Chrome på Android.');
   } else status('Tryck Starta kamera eller skriv streckkoden.');
   try { db = await openDb(); await loadAll(); }
   catch (err) { status('Lagringen kunde inte öppnas: ' + err.message); return; }
+  const resynced = await resyncFromV1IfNewer();
   const mg = S.migration;
-  if (mg && mg.productsSkipped + mg.eventsSkipped + mg.duplicateIds + mg.notes.length > 0)
-    status('Obs: uppgraderingen från den äldre versionen hoppade över skadade poster. Se Mer → Säkerhetskopia. Originaldatan finns kvar.');
+  if (!resynced && C.reportHasIssues(mg))
+    status('Obs: uppgraderingen från den äldre versionen hoppade över eller rättade skadade poster. Se Mer → Säkerhetskopia. Originaldatan finns kvar.');
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   if ('serviceWorker' in navigator && !window.__KOKET_TEST) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__koket = { S, loadAll, BUILD };

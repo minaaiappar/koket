@@ -1,0 +1,22 @@
+
+KÖKET-002 – regressionstester för omgranskning 09  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N01     | GODKÄND   | 12.9 s  | Produktnamn som sparats i en annan flik skrivs inte över av ett öppet kort – namn och storlek från flik B finns kvar efter sparning i flik A
+N02     | GODKÄND   | 2.7 s   | Återställning efter import förlorar inte registreringar gjorda efter importen – varning med antal + återställning är ett byte som kan backas
+N03     | GODKÄND   | 6.0 s   | Import med ogiltig ändring (negativ/ogiltig mängd m.m.) avvisas och ändrar inget – 8 ogiltiga varianter avvisade, giltig ändring godtas
+N04     | GODKÄND   | 3.3 s   | Efter ett misslyckat filval kan den tidigare filen inte bekräftas
+N05     | GODKÄND   | 3.3 s   | Testversionens service worker raderar inte produktionens offlinecache – ["koket-002-v2","koket-002-test-5"]
+N05-B   | UNDERKÄND | 3.3 s   | Produktionens service worker raderar inte testversionens cache (gäller koden i roten) – testversionens cache raderades av produktionens service worker: ["koket-002-v2"]
+N05-C   | UNDERKÄND | 3.8 s   | Produktionens cache tar inte upp testversionens filer – 5 testfiler i produktionens cache, t.ex. http://localhost:8770/test/
+N06     | GODKÄND   | 5.7 s   | Dubbel aktivering ger en registrering (nivåknapp, ändra befintlig, lagervy) – {"a":1,"b":1,"c":1,"d":1,"e":1}
+N07     | GODKÄND   | 3.5 s   | V20 mäter från bildrutan med koden till sparat och bekräftat (kamera, känd vara) – app 1438 ms, verkligt 1436 ms
+N07-B   | GODKÄND   | 0.8 s   | Manuell kod räknas inte in i V20
+N08     | GODKÄND   | 9.3 s   | Tangentbordsstyrd import (rättat test) – 20 av 20 körningar – 20/20
+FLOW    | GODKÄND   | 18.3 s  | Ändra befintlig = ett tryck på rätt förpackning; Lägg till ny kräver eget val; ryms vid 320 px – ok vid 320+, 360, 412+ px
+MIG-01a | GODKÄND   | 0.4 s   | v1 → v2: version 2, fullständigt innehåll fält för fält, kv orörd
+MIG-01b | GODKÄND   | 6.2 s   | Skadade v1-databaser: appen startar, giltiga poster flyttas, dubbletter skrivs inte över, varning visas – 6 skadade varianter
+MIG-01c | GODKÄND   | 2.0 s   | Säker återgång: export från nya appen kan läsas in i återgångsbygget utan förlust – 3 förpackningar efter återgång (2 från v1 + 1 ny)
+MIG-RB  | GODKÄND   | 1.1 s   | Karaktärisering: oförändrad produktionskod (ed9c126) kan inte öppna en uppgraderad databas – bekräftat: ren återgång kräver återgångsbygge (se rapport)
+
+14 av 16 godkända
+exit 1
