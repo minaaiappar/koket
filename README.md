@@ -7,4 +7,9 @@ välj plats (kyl, frys, skafferi) och hur mycket som finns kvar.
 - Produktuppslag: eget register först, sedan Open Food Facts (ODbL).
 - Kräver Chrome på Android för kameraskanning (BarcodeDetector).
 
-Tester: `node --test core.test.mjs` (logik). `test/webbtest.mjs` kör hela flödet i Chrome via Playwright.
+Tester: se CHANGELOG.md (testkommandon).
+
+## Versioner
+- Produktion: https://minaaiappar.github.io/koket/ (rotkatalogen)
+- Testversion: https://minaaiappar.github.io/koket/test/ (katalogen `test/`, egen databas)
+- Ändringslogg och åtgärder: CHANGELOG.md. Tester: `tests/`.

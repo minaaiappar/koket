@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from './core.js';
+import * as C from '../test/core.js';
 
 test('V01 checksiffra EAN-13/EAN-8/UPC-A', () => {
   assert.equal(C.gtinCheckDigitOk('7310865004703'), true);  // giltig EAN-13
@@ -97,4 +97,54 @@ test('V02 OFF-svar tolkas, okänt ger null', () => {
   const p = C.productFromOFF('X', { status: 1, product: { product_name_sv: 'Mellanmjölk', brands: 'Arla, Arla Ko', quantity: '1,5 l', categories_tags: ['en:dairies', 'en:milks'] } });
   assert.equal(p.name, 'Mellanmjölk'); assert.equal(p.brand, 'Arla'); assert.equal(p.category, 'en:milks');
   assert.equal(C.suggestPlace(p, {}), 'kyl');
+});
+
+// ---------- Regressionstester enligt dokument 07 (logik) ----------
+test('P0-02 validateBackup: giltig fil godkänns', () => {
+  const d = { app: 'koket-002', version: 1, products: { A: { key: 'A', name: 'Mjölk' } },
+    events: [ev('e1', 'add', 'i1', { key: 'A', place: 'kyl', level: 75 })], placeStats: {}, timings: [1200] };
+  const v = C.validateBackup(d);
+  assert.equal(v.ok, true); assert.deepEqual(v.summary, { products: 1, events: 1, items: 1 });
+});
+test('P0-02 validateBackup: events [null], fel version, okänd typ, dubbla id, brutna referenser avvisas', () => {
+  const base = () => ({ app: 'koket-002', version: 1, products: { A: { key: 'A', name: 'Mjölk' } }, events: [ev('e1', 'add', 'i1', { key: 'A', place: 'kyl', level: 75 })] });
+  const bad = [
+    d => { d.events = [null]; }, d => { d.version = 2; }, d => { delete d.version; }, d => { d.app = 'x'; },
+    d => { d.events.push({ ...d.events[0] }); }, d => { d.events[0].type = 'hack'; }, d => { d.events[0].data.place = 'garage'; },
+    d => { d.events[0].data.level = 33; }, d => { d.events[0].data.key = 'B'; }, d => { d.events.push(ev('e2', 'update', 'iX', { level: 50 })); },
+    d => { d.events.push(ev('e2', 'undo', null, null, 'nope')); }, d => { d.products.A.name = '   '; }, d => { d.products = []; },
+    d => { d.events = {}; }, d => { d.timings = ['x']; }, d => { d.events[0].at = 'igår'; }, d => { d.events[0].data.amount = 12.5; d.events[0].data.level = null; },
+  ];
+  bad.forEach((mut, i) => { const d = base(); mut(d); assert.equal(C.validateBackup(d).ok, false, 'fall ' + i); });
+  assert.equal(C.validateBackup(null).ok, false); assert.equal(C.validateBackup([]).ok, false);
+});
+test('P1-01 lastUndoable respekterar importgräns och undoTargets bara vald grupp', () => {
+  const log = [{ ...ev('e1', 'add', 'i1', { key: 'A', place: 'kyl', level: 100 }), group: 'g1' }];
+  assert.equal(C.lastUndoable(log, 5000), null);       // importerad händelse (at=1000) får inte ångras
+  log.push({ ...ev('e9', 'add', 'i2', { key: 'A', place: 'kyl', level: 100 }), group: 'g2' });
+  assert.equal(C.lastUndoable(log, 5000).id, 'e9');
+  assert.deepEqual(C.undoTargets(log, 'g1').map(e => e.id), ['e1']);
+  log.push(ev('e10', 'undo', null, null, 'e9'));
+  assert.deepEqual(C.undoTargets(log, 'g2'), []);     // försenat klick ångrar inget annat
+});
+test('P1-02 planSlut tar bara från vald plats', () => {
+  const inv = [{ id: 'k1', key: 'A', place: 'kyl', level: 100, createdAt: 1 }, { id: 'k2', key: 'A', place: 'kyl', level: 25, createdAt: 2 }];
+  assert.deepEqual(C.planSlut(inv, 'A', 'frys', 1), { take: [], available: 0, requested: 1, elsewhere: { kyl: 2 } });
+  assert.deepEqual(C.planSlut(inv, 'A', 'kyl', 1).take, ['k2']);           // lägst nivå först
+  const p = C.planSlut(inv, 'A', 'kyl', 5); assert.equal(p.take.length, 2); assert.equal(p.available, 2); // fler än saldo
+});
+test('P1-04 parseAmount: ingen tyst avkortning', () => {
+  assert.deepEqual(C.parseAmount('500', 'g'), { ok: true, value: 500 });
+  assert.deepEqual(C.parseAmount('12,0', 'ml'), { ok: true, value: 12 });
+  for (const s of ['12,5', '12.5', '0', '-3', 'abc', '', '1e3']) assert.equal(C.parseAmount(s, 'g').ok, false, s);
+  for (const u of ['g', 'ml', 'st']) assert.equal(C.parseAmount('7', u).value, 7);
+  assert.match(C.parseAmount('12.5', 'g').error, /hela gram/);
+});
+test('P2-01 cleanName avvisar tomt namn', () => {
+  assert.equal(C.cleanName('    '), null); assert.equal(C.cleanName(''), null);
+  assert.equal(C.cleanName('  Mjölk   1,5 % '), 'Mjölk 1,5 %');
+});
+test('P0-01 sortEvents ger samma ordning oavsett skrivordning', () => {
+  const a = [ev('e2', 'add', 'i2', { key: 'B', place: 'kyl', level: 100 }), ev('e1', 'add', 'i1', { key: 'A', place: 'kyl', level: 100 })];
+  assert.deepEqual(C.sortEvents(a).map(e => e.id), C.sortEvents([...a].reverse()).map(e => e.id));
 });

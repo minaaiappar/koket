@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5f4a">
+<title>Köket TEST – Virtuellt kök</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Köket TEST <span id="build" class="build"></span></h1>
+  <nav aria-label="Vyer">
+    <button data-view="scan" class="active" aria-current="page">Skanna</button>
+    <button data-view="stock">Lager</button>
+    <button data-view="register">Register</button>
+    <button data-view="settings">Mer</button>
+  </nav>
+</header>
+
+<main>
+  <!-- SKANNA -->
+  <section id="view-scan" class="view active">
+    <div id="camera-box">
+      <video id="video" playsinline muted></video>
+      <div id="aim"></div>
+      <button id="cam-toggle" class="primary">Starta kamera</button>
+    </div>
+    <p id="scan-status" class="muted" role="status"></p>
+    <form id="manual-form">
+      <label for="manual-code" class="label">Streckkod (EAN)</label>
+      <div class="row">
+        <input id="manual-code" inputmode="numeric" placeholder="t.ex. 7310865004703" autocomplete="off">
+        <button type="submit">Sök</button>
+      </div>
+    </form>
+
+    <div id="card" hidden>
+      <div class="card-head">
+        <strong id="p-name"></strong>
+        <div id="p-meta" class="muted"></div>
+        <span id="p-source" class="tag"></span>
+      </div>
+
+      <div id="dup-box" class="warn" hidden>
+        <p id="dup-text">Samma vara sparades nyss. Är det en förpackning till?</p>
+        <div class="row wrap">
+          <button type="button" id="dup-yes">Ja, en förpackning till</button>
+          <button type="button" id="dup-no">Nej, ändra den befintliga</button>
+        </div>
+      </div>
+
+      <div id="home-box" hidden>
+        <div class="label">Finns hemma</div>
+        <div id="mode-seg" class="seg" role="group" aria-label="Vad vill du göra?">
+          <button type="button" data-mode="edit" aria-pressed="false">Ändra befintlig</button>
+          <button type="button" data-mode="new" aria-pressed="false">Lägg till ny</button>
+        </div>
+        <div id="existing-list" class="existing"></div>
+      </div>
+
+      <div id="place-block">
+        <div class="label">Plats</div>
+        <div id="place-buttons" class="seg" role="group" aria-label="Plats"></div>
+        <div class="label">Antal förpackningar</div>
+        <div class="row qty">
+          <button type="button" id="qty-minus" aria-label="Färre">−</button><span id="qty" aria-live="polite">1</span><button type="button" id="qty-plus" aria-label="Fler">+</button>
+        </div>
+        <details id="more">
+          <summary>Exakt mängd och bäst före</summary>
+          <div class="row">
+            <input id="amount" type="text" inputmode="decimal" placeholder="Mängd" aria-label="Exakt mängd">
+            <select id="unit" aria-label="Enhet"><option value="g">g</option><option value="ml">ml</option><option value="st">st</option></select>
+          </div>
+          <p id="amount-error" class="error" hidden></p>
+          <label class="row">Bäst före <input id="best-before" type="date"></label>
+          <button type="button" id="save-amount">Spara med exakt mängd</button>
+        </details>
+      </div>
+
+      <div id="slut-box" class="warn" hidden>
+        <p id="slut-text"></p>
+        <div class="row wrap">
+          <button type="button" id="slut-other"></button>
+          <button type="button" id="slut-note">Notera som slut</button>
+        </div>
+      </div>
+
+      <div class="label" id="level-label">Hur mycket finns kvar? (sparar direkt)</div>
+      <div id="level-buttons" class="levels"></div>
+      <button type="button" id="cancel-card" class="link">Avbryt</button>
+    </div>
+
+    <form id="new-product" hidden novalidate>
+      <h2>Okänd vara</h2>
+      <p class="muted" id="np-code"></p>
+      <label for="np-name" class="label">Namn</label>
+      <input id="np-name" placeholder="t.ex. Mellanmjölk 1,5 %">
+      <p id="np-error" class="error" hidden>Ange ett namn.</p>
+      <label for="np-brand" class="label">Varumärke (valfritt)</label>
+      <input id="np-brand">
+      <label for="np-size" class="label">Storlek</label>
+      <input id="np-size" placeholder="t.ex. 1,5 l">
+      <label for="np-cat" class="label">Kategori</label>
+      <select id="np-cat">
+        <option value="mejeri">Mejeri</option><option value="kott-fisk">Kött och fisk</option>
+        <option value="frukt-gront">Frukt och grönt</option><option value="frys">Fryst</option>
+        <option value="brod">Bröd</option><option value="torrvaror">Torrvaror</option>
+        <option value="konserver">Konserver</option><option value="dryck">Dryck</option>
+        <option value="kryddor-sas">Kryddor och såser</option><option value="ovrigt">Övrigt</option>
+      </select>
+      <div class="row"><button type="submit" class="primary">Spara vara</button><button type="button" id="np-cancel" class="link">Avbryt</button></div>
+    </form>
+  </section>
+
+  <!-- LAGER -->
+  <section id="view-stock" class="view">
+    <label for="stock-filter" class="label">Filtrera lagret</label>
+    <input id="stock-filter" type="search" placeholder="Sök vara">
+    <div id="stock-list"></div>
+  </section>
+
+  <!-- REGISTER -->
+  <section id="view-register" class="view">
+    <p class="muted">Ditt eget produktregister. Det används före Open Food Facts.</p>
+    <label for="reg-filter" class="label">Filtrera registret</label>
+    <input id="reg-filter" type="search" placeholder="Sök vara eller kod">
+    <div id="reg-list"></div>
+  </section>
+
+  <!-- MER -->
+  <section id="view-settings" class="view">
+    <h2>Svarstid</h2>
+    <p id="timing" class="muted"></p>
+    <h2>Säkerhetskopia</h2>
+    <p class="muted">Exportera till en fil och spara den i Köket-mappen i Google Drive. Import kontrollerar filen först och ersätter sedan allt i appen; föregående data sparas som reserv.</p>
+    <div class="row wrap">
+      <button id="export" class="primary">Exportera</button>
+      <button id="import-btn" type="button">Importera</button>
+      <input id="import" type="file" accept="application/json,.json" hidden>
+    </div>
+    <div id="import-confirm" class="warn" hidden>
+      <p id="import-text"></p>
+      <div class="row wrap"><button type="button" id="import-yes" class="primary">Ersätt</button><button type="button" id="import-no">Avbryt</button></div>
+    </div>
+    <button id="restore-btn" type="button" hidden>Återställ data från före senaste import</button>
+    <h2>Historik</h2>
+    <div id="history"></div>
+    <p class="muted small">Produktdata från <a href="https://openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licens ODbL.</p>
+  </section>
+</main>
+
+<div id="toast" hidden role="status"><span id="toast-text"></span><button id="toast-undo">Ångra</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
