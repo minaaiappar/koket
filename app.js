@@ -159,12 +159,16 @@ function closeAll() { $('#camera-box').classList.remove('compact'); $('#card').h
 async function save(qty) {
   const { parsed, product, t0 } = current;
   const now = Date.now(), group = uid(), bestBefore = $('#best-before').value || null;
+  let outNote = '';
   if (qty.level === 0) {
-    // SLUT: markera befintliga förpackningar av varan på platsen som slut (äldst först)
-    const inv = C.buildInventory(S.events).filter(i => i.key === parsed.key && i.place === sel.place).sort((a, b) => a.createdAt - b.createdAt);
+    // SLUT: tar förpackningar av varan oavsett plats – vald plats först, sedan lägst nivå, sedan äldst.
+    const rank = i => (i.place === sel.place ? 0 : 1);
+    const inv = C.buildInventory(S.events).filter(i => i.key === parsed.key)
+      .sort((a, b) => rank(a) - rank(b) || (a.level ?? 100) - (b.level ?? 100) || a.createdAt - b.createdAt);
     const n = Math.min(sel.qty, inv.length);
-    if (!n) { status('Ingen förpackning av varan finns i ' + C.PLACE_LABEL[sel.place] + '.'); return; }
     for (let i = 0; i < n; i++) S.events.push({ id: uid(), at: now, group, type: 'update', itemId: inv[i].id, data: { level: 0, amount: null } });
+    if (!n) { S.events.push({ id: uid(), at: now, group, type: 'out', itemId: null, data: { key: parsed.key } }); outNote = 'fanns inte i lagret, noterad som slut'; }
+    else outNote = `${n} förp. borttagen ur lagret` + (inv.length > n ? `, ${inv.length - n} kvar` : '');
   } else {
     for (let i = 0; i < sel.qty; i++)
       S.events.push({ id: uid(), at: now, group, type: 'add', itemId: uid(), data: { key: parsed.key, place: sel.place, level: qty.level, amount: qty.amount ?? null, unit: qty.unit ?? null, bestBefore } });
@@ -176,7 +180,7 @@ async function save(qty) {
   if (t0 != null) { S.timings.push(Math.round(performance.now() - t0)); if (S.timings.length > 200) S.timings.shift(); kvSet('timings', S.timings); }
   cooldown = { key: parsed.key, until: now + 2500 };
   const label = qty.level === 0 ? 'SLUT' : qty.level != null ? qty.level + ' %' : `${qty.amount} ${qty.unit}`;
-  toast(`${product.name}: ${sel.qty} st, ${label}, ${C.PLACE_LABEL[sel.place]}`);
+  toast(qty.level === 0 ? `${product.name}: SLUT – ${outNote}` : `${product.name}: ${sel.qty} st, ${label}, ${C.PLACE_LABEL[sel.place]}`);
   closeAll();
 }
 
@@ -257,7 +261,7 @@ function renderSettings() {
     const g = e.group || e.id; if (seen.has(g)) continue; seen.add(g);
     const n = S.events.filter(x => (x.group || x.id) === g && x.type !== 'undo').length;
     const key = e.data && e.data.key || (C.buildInventory(S.events.slice(0, i)).find(x => x.id === e.itemId) || {}).key;
-    groups.push(`<div class="hist ${undone.has(e.id) ? 'undone' : ''}">${new Date(e.at).toLocaleString('sv-SE')} · ${e.type === 'add' ? 'In' : 'Ändrad'} · ${esc((S.products[key] || {}).name || '')} ${n > 1 ? '×' + n : ''}</div>`);
+    groups.push(`<div class="hist ${undone.has(e.id) ? 'undone' : ''}">${new Date(e.at).toLocaleString('sv-SE')} · ${e.type === 'add' ? 'In' : e.type === 'out' ? 'Slut' : (e.data && e.data.level === 0 ? 'Slut' : 'Ändrad')} · ${esc((S.products[key] || {}).name || '')} ${n > 1 ? '×' + n : ''}</div>`);
   }
   $('#history').innerHTML = (C.lastUndoable(S.events) ? '<button id="undo-hist">Ångra senaste</button>' : '') + (groups.join('') || '<p class="muted">Ingen historik.</p>');
   const u = $('#undo-hist'); if (u) u.onclick = undoLatest;
