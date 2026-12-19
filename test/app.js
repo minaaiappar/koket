@@ -6,7 +6,7 @@ import * as C from './core.js';
 
 // N17: miljön avgörs av sökvägen och styr databas, rubrik och bygg-id. Samma kod i test och produktion.
 export const ENV = location.pathname.includes('/test/') ? 'test' : 'prod';
-export const BUILD = '2026-12-19.5' + (ENV === 'test' ? '-test' : '');
+export const BUILD = '2026-12-19.6' + (ENV === 'test' ? '-test' : '');
 
 // ---------- Lagring ----------
 // Lagringsregler (P0-01, N01, N09, N10):
@@ -526,7 +526,7 @@ function renderStock(focus) {
           ${i.bestBefore ? `<span class="muted">bf ${esc(i.bestBefore)}</span>` : ''}
           ${flags.map(fl => `<span class="tag warn-tag">${fl}</span>`).join('')}</div>
         <div class="mini" role="group" aria-label="Nivå för ${esc(i.p.name)}">${C.LEVELS.map(l => `<button data-l="${l}" class="${i.level === l ? 'on' : ''}" aria-pressed="${i.level === l}">${l === 0 ? 'SLUT' : l + ' %'}</button>`).join('')}
-          <button data-ok="1" aria-label="Bekräfta att saldot stämmer">✓</button></div></div>`;
+          <button data-ok="1" class="ok-btn" aria-label="Saldot stämmer – markera som kontrollerat i dag">✓ Stämmer</button></div></div>`;
     }).join('');
   }).join('');
   const box = $('#stock-list');

@@ -69,3 +69,4 @@ button.wide{width:100%;margin-top:12px;min-height:48px}
 #card[aria-busy=true] button{opacity:.6}
 button.link{min-height:44px}
 .badge{font-size:12px;background:#b3261e;color:#fff;border-radius:4px;padding:1px 6px;vertical-align:middle}
+.mini .ok-btn{flex:1 1 100%}

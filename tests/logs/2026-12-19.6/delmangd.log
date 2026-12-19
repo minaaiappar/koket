@@ -1,0 +1,25 @@
+
+KÖKET-002 – regressionstester (granskning 07)  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+P1-02   | GODKÄND   | 9.8 s   | SLUT tar bara från vald plats och ändrar inte inlärd plats
+P1-05   | GODKÄND   | 2.5 s   | Produktkortet ryms utan horisontell skroll vid 320/360/412 px och större text – ok vid 320, 320+, 360, 360+, 412, 412+
+P2-02   | GODKÄND   | 0.7 s   | Lager: fokus och aria-pressed efter byte, 44 px knappar, tomt filter förklaras, aktiv flik markeras
+
+3 av 3 godkända
+
+KÖKET-002 – regressionstester för omgranskning 09  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N06     | GODKÄND   | 5.9 s   | Dubbel aktivering ger en registrering (nivåknapp, ändra befintlig, lagervy) – {"a":1,"b":1,"c":1,"d":1,"e":1}
+
+1 av 1 godkända
+
+KÖKET-002 – regressionstester för omgranskning 13  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N19     | GODKÄND   | 5.0 s   | Gammalt Ångra efter import påverkar inte det importerade lagret – 3 upprepningar
+N19/nc  | GODKÄND   | 6.5 s   | Gammalt Ångra efter import påverkar inte det importerade lagret [utan flikmeddelanden] – 3 upprepningar
+N19-ok  | GODKÄND   | 1.1 s   | Ångra utan import emellan fungerar som förut
+N23     | GODKÄND   | 1.6 s   | Flikmeddelanden innan databasen öppnats ger inga sidfel (8 omladdningar, signal varannan ms) – 0 sidfel
+
+4 av 4 godkända
+# pass 25
+# fail 0

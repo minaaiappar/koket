@@ -1,5 +1,13 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Produktion 2026-12-19.6 (19 dec 2026)
+
+- Mikael godkände produktionsbytet uttryckligen 19 dec 07:47 (beslutskort "Ja, byt produktionen nu") efter godkänt mobiltest.
+- Roten byggd med `node tools/build-prod.mjs .` från test/ (2026-12-19.6). Tidigare produktion: ed9c126 (återgång: `tools/make-rollback.mjs` + JSON-import, se dokument 12 avsnitt 5).
+- Ändring sedan .5: bocken i Lager heter nu "✓ Stämmer" (bekräftar att saldot stämmer; tar bort märkningen "osäker").
+- Befintliga v1-data migreras automatiskt vid första start; originalet ligger kvar orört i lagret `kv`.
+- Simulerad produktion före byte: n11 CHAIN, N11, N14, N17, EXPORT-RT 5/5; N05 3/3; MIG-01a/b 2/2. Logg: `tests/logs/2026-12-19.6/`.
+
 ## Version 2026-12-19.5-test (svar på omgranskning 13, riskbaserad prioritering)
 
 - Mikaels beslut 19 dec: privat app för en användare; åtgärda N19 och N23, dokumentera N18, N20–N22, acceptera N24.

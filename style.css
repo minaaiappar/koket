@@ -22,7 +22,8 @@ input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radiu
 #aim{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:2px solid #fff9;border-radius:8px;display:none}
 #camera-box.on #aim{display:block}
 #card,#new-product{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
-.card-head{display:flex;justify-content:space-between;gap:8px}
+.card-head{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.card-head strong,#p-meta{overflow-wrap:anywhere}
 .tag{font-size:12px;background:#eef3f0;color:var(--g);padding:3px 8px;border-radius:20px;white-space:nowrap;height:fit-content}
 .warn-tag{background:#fdf1de;color:var(--warn);margin-left:4px}
 .warn{background:#fdf1de;color:var(--warn);padding:8px 10px;border-radius:10px;margin:10px 0}
@@ -34,7 +35,7 @@ input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radiu
 .qty span{min-width:32px;text-align:center;font-weight:600}
 details{margin-top:10px}summary{color:var(--mut);padding:6px 0}
 .item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0}
-.mini{display:flex;gap:4px;margin-top:6px}.mini button{flex:1;padding:6px 0;font-size:13px}
+.mini{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.mini button{flex:1 1 52px;min-height:44px;padding:6px 0;font-size:14px}
 .reg input{margin:2px 0}.reg .short{width:50%}
 .hist{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.hist.undone{text-decoration:line-through;color:var(--mut)}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;max-width:616px;margin:auto;background:#222;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -42,3 +43,30 @@ details{margin-top:10px}summary{color:var(--mut);padding:6px 0}
 #toast button{background:none;color:#9fe0c4;border:0;font-weight:700}
 [hidden]{display:none!important}
 #camera-box.compact{aspect-ratio:3/1}
+#camera-box:not(.on){aspect-ratio:auto;min-height:72px}
+body.no-scan #camera-box{display:none}
+.row.wrap{flex-wrap:wrap}
+.error{color:#a32020;margin:4px 0}
+[aria-invalid=true]{border-color:#a32020}
+.existing{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.pack{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:44px}
+.pack input{width:auto;margin:0}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f8f6e;outline-offset:2px}
+.build{font-size:11px;font-weight:400;opacity:.75}
+.warn p{margin:0 0 8px}
+nav button{min-height:44px}
+.seg{flex-wrap:wrap}.seg button{min-width:0}
+main{overflow-wrap:anywhere}
+/* 2026-12-18.3-test: sektioner Ändra befintlig / Lägg till ny (09 punkt 6) */
+.sec-h{font-size:1rem;margin:14px 0 4px}
+.edit-row{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.edit-row .what{display:block;font-weight:600;margin-bottom:6px}
+.edit-row .levels button{padding:12px 0;min-height:44px}
+.edit-row .levels button.on{background:var(--g);color:#fff;border-color:var(--g)}
+#edit-more{margin-top:8px}
+button.wide{width:100%;margin-top:12px;min-height:48px}
+#card[aria-busy=true] button{opacity:.6}
+button.link{min-height:44px}
+.badge{font-size:12px;background:#b3261e;color:#fff;border-radius:4px;padding:1px 6px;vertical-align:middle}
+.mini .ok-btn{flex:1 1 100%}
