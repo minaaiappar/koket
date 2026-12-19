@@ -126,3 +126,7 @@ ONLY=P0-01,P0-02 node tests/regression.mjs
 - Open Food Facts-träff på 40 egna varor (OFF är simulerat i testerna; nätverket här blockerar OFF).
 - Enhetstester saknas fortfarande för `itemFlags` med egna tröskelvärden och för `productFromOFF` med ofullständiga svar.
 - Prisoptimeringen (KÖKET-001) berörs inte.
+
+## Produktion 2026-12-19.7 (19 dec, Mikaels ja 10:19)
+- Import: filväljaren tar emot alla filer (accept-filtret borttaget), eftersom Android kunde gråa ut nedladdade .json-filer. Innehållet kontrolleras som förut (JSON + validateBackup).
+- Test: core 25/25; import av ICA-fil med och utan ändelse i lokal prod-kopia (56 förpackningar). regression.mjs hann inte klart inom 5 min (avbruten, ej felrapport).
