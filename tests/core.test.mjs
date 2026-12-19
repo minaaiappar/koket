@@ -179,7 +179,7 @@ test('N07/N15 v20Stats räknar bara kamera + känd vara + ritad bekräftelse; va
     { ms: 5000, method: 'camera', known: false, path: 'new', painted: true }, ok(50, { painted: false })];
   const v = C.v20Stats(t);
   assert.equal(v.n, 2); assert.equal(v.median, 2000); assert.equal(v.p95, 3000); assert.equal(v.excluded, 4);
-  const e = C.v20Stats([]); assert.equal(e.n, 0); assert.equal(e.median, null); assert.equal(e.p95, null);
+  const e = C.v20Stats([]); assert.equal(e.n, 0); assert.equal(e.median, null); assert.equal(e.p95, null); assert.equal(e.excluded, 0); // dok 13 avsnitt 7: återinförd
   assert.equal(C.validTiming(900), true); assert.equal(C.validTiming(ok(1)), true);
   assert.equal(C.validTiming(ok(-1)), false); assert.equal(C.validTiming(ok(1, { method: 'tv' })), false);
   // N15: motstridiga eller ofullständiga poster

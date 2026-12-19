@@ -1,5 +1,13 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-19.5-test (svar på omgranskning 13, riskbaserad prioritering)
+
+- Mikaels beslut 19 dec: privat app för en användare; åtgärda N19 och N23, dokumentera N18, N20–N22, acceptera N24.
+- N19: Ångra-knappen binds till den generation åtgärden sparades i; efter import/återställning avvisas ångringen i skrivtransaktionen och knappen döljs. Test: n13 N19, N19/nc, N19-ok.
+- N23: flikmeddelanden före databasöppning ignoreras (starten läser ändå allt). Test: n13 N23.
+- Enhetstest N07: kontrollen excluded === 0 för tom lista återinförd.
+- Cache `koket-002-test-6`. Loggar: `tests/logs/2026-12-19.5/`. Rapport: dokument 14.
+
 ## Version 2026-12-18.4-test (svar på omgranskning 11)
 
 - Testadress: https://minaaiappar.github.io/koket/test/ (databas `koket-002-test`, cache `koket-002-test-5`). Produktionen i roten är oförändrad (ed9c126).

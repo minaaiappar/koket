@@ -6,7 +6,7 @@ import * as C from './core.js';
 
 // N17: miljön avgörs av sökvägen och styr databas, rubrik och bygg-id. Samma kod i test och produktion.
 export const ENV = location.pathname.includes('/test/') ? 'test' : 'prod';
-export const BUILD = '2026-12-18.4' + (ENV === 'test' ? '-test' : '');
+export const BUILD = '2026-12-19.5' + (ENV === 'test' ? '-test' : '');
 
 // ---------- Lagring ----------
 // Lagringsregler (P0-01, N01, N09, N10):
@@ -135,10 +135,12 @@ const conflictText = err => err instanceof ConflictError && err.kind !== 'error'
 
 // Andra flikar uppdateras när något sparas.
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('koket-002:' + DB_NAME) : null;
-if (channel) channel.onmessage = async () => { await loadAll(); closeIfStale(); refreshView(); };
+// N23: meddelanden som kommer innan databasen är öppnad ignoreras; starten läser ändå allt efter öppning.
+if (channel) channel.onmessage = async () => { if (!db) return; await loadAll(); closeIfStale(); refreshView(); };
 // N10: ett öppet kort vars lager har bytts ut i en annan flik stängs (skrivningen skulle ändå avvisas).
 function closeIfStale() {
   if (current && current.gen != null && current.gen !== S.generation && !saving) { closeAll(); status('Lagret byttes ut i en annan flik (import eller återställning). Kortet stängdes utan att något sparades – skanna igen.'); }
+  if (toastGroup && toastGen !== S.generation) { toastGroup = null; $('#toast-undo').hidden = true; } // N19
 }
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && db) { await loadAll(); refreshView(); } });
 
@@ -465,23 +467,30 @@ function slutNew(forcePlace) {
 }
 
 // ---------- Meddelande och ångra (P1-01) ----------
-let toastTimer, toastGroup = null;
+// N19: Ångra-knappen är bunden till den generation som åtgärden sparades i. Har lagret bytts ut
+// (import/återställning) avvisas ångringen i skrivtransaktionen och knappen döljs.
+let toastTimer, toastGroup = null, toastGen = null;
 function toast(text, group) {
-  toastGroup = group || null;
+  toastGroup = group || null; toastGen = S.generation;
   $('#toast-text').textContent = text; $('#toast-undo').hidden = !toastGroup; $('#toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; toastGroup = null; }, 10000);
 }
 $('#toast-undo').onclick = async () => {
-  const g = toastGroup; $('#toast').hidden = true; toastGroup = null;
-  if (g) await undoGroup(g);
+  const g = toastGroup, gen = toastGen; $('#toast').hidden = true; toastGroup = null;
+  if (g) await undoGroup(g, gen);
 };
-async function undoGroup(group) {
+async function undoGroup(group, gen) {
   await loadAll();
+  if (gen != null && gen !== S.generation) { toast('Inte ångrat: lagret har bytts ut (import eller återställning) sedan åtgärden sparades. Inget ändrades.', null); refreshView(); return; }
   const targets = C.undoTargets(S.events, group);
   if (!targets.length) { status('Det fanns inget kvar att ångra.'); return; }
   try {
-    await commit({ events: targets.map(t => newEvent({ type: 'undo', target: t.id })), lastSave: null, gen: S.generation });
-  } catch (err) { toast('Kunde inte ångra: ' + err.message, null); return; }
+    await commit({ events: targets.map(t => newEvent({ type: 'undo', target: t.id })), lastSave: null, gen: gen ?? S.generation });
+  } catch (err) {
+    await loadAll(); refreshView();
+    if (err instanceof ConflictError && err.kind === 'stale') return toast('Inte ångrat: lagret har bytts ut (import eller återställning) sedan åtgärden sparades. Inget ändrades.', null);
+    return toast('Kunde inte ångra: ' + err.message, null);
+  }
   cooldown = { key: null, until: 0 };
   toast('Ångrat.', null);
   refreshView();

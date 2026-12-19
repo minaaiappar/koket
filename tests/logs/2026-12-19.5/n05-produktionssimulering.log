@@ -1,0 +1,8 @@
+
+KÖKET-002 – regressionstester för omgranskning 09  (BASE=http://localhost:8772/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N05     | GODKÄND   | 3.3 s   | Testversionens service worker raderar inte produktionens offlinecache – ["koket-002-v6","koket-002-test-6"]
+N05-B   | GODKÄND   | 3.3 s   | Produktionens service worker raderar inte testversionens cache (gäller koden i roten) – ["koket-002-test-6","koket-002-v6"]
+N05-C   | GODKÄND   | 3.9 s   | Produktionens cache tar inte upp testversionens filer
+
+3 av 3 godkända
