@@ -153,6 +153,7 @@ function openForm(r) {
   $('#rcf-text').value = r ? r.instructions : '';
   $('#rcf-source').value = r ? r.source : '';
   $('#rcf-url').value = r ? r.url : '';
+  $('#rcf-paste').value = ''; $('#rcf-paste-url').value = ''; $('#rcf-paste-msg').textContent = ''; $('#rcf-paste-box').open = !r;
   $('#rcf-error').hidden = true; $('#rcf-name').removeAttribute('aria-invalid');
   render();
   $('#rcf-name').focus();
@@ -249,7 +250,20 @@ function renderShop() {
 load();
 document.querySelectorAll('#rc-tabs button').forEach(b => b.onclick = () => { V.tab = b.dataset.t; render(); });
 $('#rc-cats').onclick = e => { const b = e.target.closest('button[data-c]'); if (b) { V.cat = b.dataset.c; renderList(); } };
-$('#rc-filter').oninput = renderList;
+$('#rc-filter').oninput = () => { renderList(); updateIca(); };
+const updateIca = () => { const q = $('#rc-filter').value.trim(); $('#rc-ica').href = R.icaSearchUrl(q); $('#rc-ica').textContent = q ? `Sök ”${q}” på ICA Recept ↗` : 'Hitta recept på ICA ↗'; };
+$('#rcf-paste-go').onclick = () => {
+  const p = R.parsePastedRecipe($('#rcf-paste').value), url = $('#rcf-paste-url').value.trim();
+  if (!p.name && !p.ingredients.length) { $('#rcf-paste-msg').textContent = 'Klistra in receptets text först.'; return; }
+  if (p.name) $('#rcf-name').value = p.name;
+  if (p.portions) $('#rcf-portions').value = p.portions;
+  if (p.ingredients.length) $('#rcf-ings').value = p.ingredients.join('\n');
+  if (p.instructions) $('#rcf-text').value = p.instructions;
+  if (url) $('#rcf-url').value = url;
+  if (/ica\.se/i.test(url) || !$('#rcf-source').value) $('#rcf-source').value = /ica\.se/i.test(url) ? 'ICA Recept' : $('#rcf-source').value;
+  $('#rcf-paste-msg').textContent = `Hittade ${p.ingredients.length} ingredienser${p.portions ? ' och ' + p.portions + ' portioner' : ''}. Kontrollera fälten nedan och tryck Spara recept.`;
+  $('#rcf-paste-box').open = false; $('#rcf-name').focus();
+};
 $('#rc-sort').onchange = renderList;
 $('#rc-items').onclick = e => { const b = e.target.closest('.rc-item'); if (b) { V.detail = b.dataset.id; V.portions = null; V.confirmDelete = false; msg(''); render(); window.scrollTo(0, 0); } };
 $('#rc-new').onclick = () => openForm(null);

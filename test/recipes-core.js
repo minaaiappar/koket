@@ -157,6 +157,41 @@ export function mergeRecipes(existing, incoming) {
 
 export const exportRecipes = (recipes, exportedAt) => ({ format: FORMAT, version: 1, exportedAt: new Date(exportedAt).toISOString(), recipes });
 
+// ---------- Inklistrad recepttext (t.ex. kopierad från ICA Recept) ----------
+// Försöker hitta namn, portioner, ingredienser och instruktioner. Allt som inte känns igen hamnar i instruktionerna.
+const ING_H = /^(ingredienser|ingrediens|du behöver)\b/i;
+const STEP_H = /^(gör så här|så här gör du|instruktioner|tillagning|gör så|steg för steg|beskrivning)\b/i;
+const NOISE = /^(\d+([.,]\d+)?|spara|skriv ut|dela|betyg|\d+ (betyg|omdömen)|lägg i inköpslista|handla ingredienser|visa fler|annons|\d+ min(uter)?|enkel|medel|avancerad|\d+ ingredienser|tips!?|näringsvärde.*)$/i;
+export function parsePastedRecipe(text) {
+  const rows = String(text).replace(/\r/g, '').split('\n').map(x => x.replace(/^[\s•·\-*–▢☐□]+/, '').trim()).filter(Boolean);
+  let name = '', portions = null, i = 0;
+  const ingredients = [], steps = [], other = [];
+  let mode = 'head';
+  for (const row of rows) {
+    const pm = row.match(/(\d+)\s*(portioner|port\.?|personer|pers\.?|bitar|st)\b/i);
+    if (pm && portions == null && row.length < 40) { portions = +pm[1]; if (mode === 'head' || row.length < 20) continue; }
+    if (ING_H.test(row)) { mode = 'ing'; continue; }
+    if (STEP_H.test(row)) { mode = 'step'; continue; }
+    if (NOISE.test(row)) continue;
+    if (mode === 'head') { if (!name) name = row; else other.push(row); }
+    else if (mode === 'ing') ingredients.push(row.replace(/^(\d+)\.\s+/, '$1 '));
+    else steps.push(row);
+    i++;
+  }
+  // Utan rubriker: korta rader som börjar med en mängd räknas som ingredienser.
+  if (!ingredients.length && !steps.length) {
+    for (const row of other.splice(0)) (row.length < 80 && parseQty(row).qty != null ? ingredients : steps).push(row);
+  }
+  return { name: name.slice(0, LIMITS.name), portions, ingredients, instructions: [...other, ...steps].join('\n') };
+}
+
+export const ICA_RECEPT = 'https://www.ica.se/recept/';
+// ICA har ingen dokumenterad sökadress, så fritext söks via Google begränsat till ica.se/recept.
+export function icaSearchUrl(q) {
+  const t = String(q || '').trim();
+  return t ? 'https://www.google.com/search?q=' + encodeURIComponent('site:ica.se/recept ' + t) : ICA_RECEPT;
+}
+
 // ---------- Sökning ----------
 // Alla ord måste finnas någonstans i receptet (namn, ingredienser, källa eller text). Skiftläge och accenter spelar ingen roll.
 const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u0307\u0309-\u036f]/g, '').normalize('NFC');

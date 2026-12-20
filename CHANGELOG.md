@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.3-test (ICA Recept)
+
+- Mikael 20 dec 12:44: "Lägg in https://www.ica.se/recept/". Knappen "Hitta recept på ICA" öppnar ICA Recept; med sökord i fältet söks via Google begränsat till ica.se/recept (ICA har ingen dokumenterad sökadress). Nytt recept: "Klistra in ett helt recept" delar upp kopierad text i namn, portioner, ingredienser och instruktioner; länk till ica.se ger källan "ICA Recept". Appen hämtar inget från ICA själv. Cache `koket-002-test-11`. tests/recept-ui.mjs 24/24.
+
 ## Version 2026-12-20.2-test (bättre receptsökning)
 
 - Mikael 20 dec 10:31: "Lägg till sökfunktion för att hitta recept". Sökningen matchar nu flera ord (alla måste finnas), söker även i källa och instruktionstext, och bryr sig inte om accenter (creme = crème). Tydligare sökfält. Cache `koket-002-test-10`. tests/recept-ui.mjs 19/19.

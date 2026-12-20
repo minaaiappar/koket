@@ -151,6 +151,7 @@
       <div id="rc-items"></div>
       <div class="row wrap rc-actions">
         <button type="button" id="rc-new" class="primary">+ Nytt recept</button>
+        <a id="rc-ica" class="button" href="https://www.ica.se/recept/" target="_blank" rel="noopener">Hitta recept på ICA ↗</a>
         <button type="button" id="rc-import-btn">Importera recept</button>
         <button type="button" id="rc-export">Exportera recept</button>
         <input id="rc-import" type="file" hidden>
@@ -160,6 +161,15 @@
     <div id="rc-detail" hidden></div>
     <form id="rc-form" hidden novalidate>
       <h2 id="rc-form-h">Nytt recept</h2>
+      <details id="rcf-paste-box">
+        <summary>Klistra in ett helt recept (t.ex. från ICA Recept)</summary>
+        <p class="muted small">Markera receptet på webbsidan, kopiera och klistra in här. Appen försöker dela upp det i namn, portioner, ingredienser och instruktioner. Kontrollera fälten innan du sparar.</p>
+        <textarea id="rcf-paste" rows="6" aria-label="Inklistrat recept"></textarea>
+        <label for="rcf-paste-url" class="label">Receptets länk (valfritt)</label>
+        <input id="rcf-paste-url" type="url" inputmode="url" placeholder="https://www.ica.se/recept/...">
+        <button type="button" id="rcf-paste-go">Fyll i fälten</button>
+        <p id="rcf-paste-msg" class="muted small" role="status"></p>
+      </details>
       <label for="rcf-name" class="label">Namn</label>
       <input id="rcf-name" placeholder="t.ex. Köttfärssås">
       <p id="rcf-error" class="error" hidden>Ange ett namn.</p>

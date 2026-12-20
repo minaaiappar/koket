@@ -61,6 +61,20 @@ if (FILE) {
   await p.click('#rc-cats [data-c=alla]'); await p.fill('#rc-filter', 'Festbiffar'); await p.click('.rc-item >> nth=0');
   await p.screenshot({ path: '/tmp/rc-detail.png', fullPage: true });
 }
+// klistra in recept från ICA
+await p.click('nav button[data-view=recipes]'); await p.click('#rc-tabs [data-t=list]');
+if (await p.isVisible('#rc-back')) await p.click('#rc-back');
+await p.fill('#rc-filter', 'lax');
+ok((await p.getAttribute('#rc-ica', 'href')).includes('site%3Aica.se%2Frecept%20lax'), 'ICA-sökning följer sökfältet');
+await p.fill('#rc-filter', '');
+ok(await p.getAttribute('#rc-ica', 'href') === 'https://www.ica.se/recept/', 'ICA-länk utan sökord');
+await p.click('#rc-new'); ok(await p.isVisible('#rcf-paste'), 'Inklistringsrutan är öppen för nytt recept');
+await p.fill('#rcf-paste', 'Krämig kycklinggryta\n4.5\nSpara\n4 portioner\nIngredienser\n600 g kycklingfilé\n2 dl grädde\nGör så här\n1. Stek kycklingen.\n2. Häll på grädde.');
+await p.fill('#rcf-paste-url', 'https://www.ica.se/recept/kramig-kycklinggryta-123/');
+await p.click('#rcf-paste-go');
+ok(await p.inputValue('#rcf-name') === 'Krämig kycklinggryta' && await p.inputValue('#rcf-portions') === '4' && await p.inputValue('#rcf-ings') === '600 g kycklingfilé\n2 dl grädde' && await p.inputValue('#rcf-source') === 'ICA Recept', 'Inklistrat ICA-recept fyller fälten');
+await p.click('#rc-form button[type=submit]'); await p.waitForSelector('#rc-detail:not([hidden])');
+ok((await p.textContent('#rc-detail')).includes('ICA Recept'), 'ICA-recept sparat med källa och länk');
 // lagret orört av receptdelen; övriga flikar fungerar
 await p.click('nav button[data-view=stock]'); ok((await p.textContent('#stock-list')).includes('Mellanmjölk'), 'Lagret visas som förut');
 ok(errs.length === 0, 'Inga sidfel ' + errs.join('; '));

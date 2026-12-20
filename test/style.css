@@ -89,3 +89,5 @@ textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10
 .rc-done{text-decoration:line-through;color:var(--mut)}
 #rc-toast{position:fixed;left:12px;right:12px;bottom:16px;max-width:616px;margin:auto;background:#222;color:#fff;border-radius:12px;padding:12px}
 nav button{font-size:14px}
+a.button{display:inline-block;text-decoration:none;text-align:center}
+#rcf-paste-box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
