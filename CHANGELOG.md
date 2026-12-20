@@ -1,5 +1,12 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Produktion 2026-12-20.8 (20 dec 2026)
+
+- Mikael sade "Jag säger Ja" 20 dec 19:33 till att byta produktionen till testversionen med receptfliken.
+- Roten byggd med `node tools/build-prod.mjs .` från test/ (2026-12-20.8). Tidigare produktion: 1672bc5 (2026-12-19.7). DB-namn `koket-002` oförändrat (ingen schemaändring); recept i localStorage `koket-recept` (eget för produktion – recept importerade i testversionen följer inte med).
+- Rättat före bytet (INTEGRATION-001, dok 16): "Lägg till det som är slut i lagret" räknade aldrig registrerade och borttagna varor som slut. Nu räknas bara varor med uttrycklig SLUT-markering (nivå 0 eller "noterad som slut") som inte finns kvar. `outOfStockKeys` + enhetstest.
+- Simulerad produktion: start, inga TEST-märkningar, DB `koket-002`, cache `koket-002-v16`, receptimport 140 recept, inga sidfel. Tester: core 25/25, recept 9/9, recept-ui 27/27, tillagg-ui 9/9.
+
 ## Version 2026-12-20.7-test (receptfil kan fylla inköpslistan)
 
 - Receptfil får fältet `list` (varor) och `listFor` (receptnamn); vid import läggs varorna i inköpslistan (utan dubbletter). Första fil: Flygande Jakob + jordnötter och chilisås (Mikael 20 dec 17:00). Cache `koket-002-test-15`. recept.test 8/8, recept-ui 27/27.

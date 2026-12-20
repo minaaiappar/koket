@@ -6,7 +6,7 @@ import * as C from './core.js';
 
 // N17: miljön avgörs av sökvägen och styr databas, rubrik och bygg-id. Samma kod i test och produktion.
 export const ENV = location.pathname.includes('/test/') ? 'test' : 'prod';
-export const BUILD = '2026-12-19.7' + (ENV === 'test' ? '-test' : '');
+export const BUILD = '2026-12-20.8' + (ENV === 'test' ? '-test' : '');
 
 // ---------- Lagring ----------
 // Lagringsregler (P0-01, N01, N09, N10):
@@ -169,6 +169,7 @@ function refreshView() {
   if (currentView === 'stock') renderStock();
   if (currentView === 'register') renderRegister();
   if (currentView === 'settings') renderSettings();
+  if (currentView === 'recipes' && window.__recipes) window.__recipes.render(); // recipes.js är en egen modul
 }
 
 // ---------- Kamera (P1-07) ----------
@@ -669,6 +670,40 @@ $('#import-yes').onclick = async () => {
   toast('Importen klar.', null); // ingen Ångra-knapp: använd "Återställ reservdata"
   refreshView();
 };
+// ---------- Lägg till från fil (2026-12-20.5): bara nya händelser, en transaktion via commit ----------
+let pendingAdd = null;
+$('#add-btn').onclick = () => { pendingAdd = null; $('#add-confirm').hidden = true; $('#add-file').click(); };
+$('#add-file').onchange = async e => {
+  pendingAdd = null; $('#add-confirm').hidden = true;
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); } catch (err) { return toast('Filen kunde inte läsas som JSON. Inget ändrades.', null); }
+  await loadAll();
+  const r = C.prepareAddition(d, S.products);
+  if (!r.ok) return toast(`Inte tillagt: ${r.errors[0]}${r.errors.length > 1 ? ` (+${r.errors.length - 1} fel till)` : ''} Inget ändrades.`, null);
+  if (S.events.some(x => x.id === r.events[0].id)) return toast(`”${r.label}” är redan tillagd. Inget ändrades.`, null);
+  pendingAdd = { r, gen: S.generation };
+  $('#add-text').textContent = `${r.label}: ${r.events.length} förpackningar`
+    + (r.newProducts.length ? `, varav ${r.newProducts.length} nya varor i registret` : '')
+    + (r.existing ? ` (${r.existing} förpackningar av varor du redan har)` : '') + '. Inget befintligt ändras.';
+  $('#add-confirm').hidden = false; $('#add-yes').focus();
+};
+$('#add-no').onclick = () => { pendingAdd = null; $('#add-confirm').hidden = true; $('#add-btn').focus(); };
+$('#add-yes').onclick = async () => {
+  const pa = pendingAdd; pendingAdd = null; $('#add-confirm').hidden = true;
+  if (!pa) return;
+  const patches = pa.r.newProducts.map(p => ({ key: p.key, create: p }));
+  try { await commit({ events: pa.r.events, patches, gen: pa.gen }); }
+  catch (err) {
+    await loadAll(); refreshView();
+    if (alreadySaved(err)) return toast(`”${pa.r.label}” är redan tillagd. Inget ändrades.`, null);
+    return toast(conflictText(err) || 'Kunde inte lägga till – inget ändrades. ' + (err && err.message || err), null);
+  }
+  toast(`${pa.r.events.length} förpackningar lades till.`, null);
+  refreshView();
+};
+
 // N02: återställning är ett BYTE. Nuvarande data (inklusive registreringar efter importen) sparas som ny
 // reserv i samma transaktion, så ett andra tryck byter tillbaka. Användaren ser först vad som påverkas.
 let pendingRestore = null;

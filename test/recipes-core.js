@@ -275,6 +275,23 @@ export function matchesSearch(r, words) {
   return words.every(w => hay.includes(w));
 }
 
+// ---------- Slut i lagret ----------
+// En vara räknas som slut bara om någon förpackning av den uttryckligen markerats SLUT (nivå 0 eller
+// händelsen 'out') och ingen förpackning av den finns kvar. Varor som aldrig legat i lagret, eller vars
+// förpackningar tagits bort (remove), räknas inte. events: sorterade händelser; inStockKeys: Set.
+export function outOfStockKeys(events, inStockKeys) {
+  const undone = new Set(events.filter(e => e.type === 'undo').map(e => e.target));
+  const keyOf = new Map(), slut = new Set();
+  for (const e of events) {
+    if (e.type === 'undo' || undone.has(e.id)) continue;
+    const d = e.data || {};
+    if (e.type === 'add') { keyOf.set(e.itemId, d.key); if (d.level === 0 && d.amount == null) slut.add(d.key); }
+    else if (e.type === 'update' && d.level === 0 && d.amount == null && keyOf.has(e.itemId)) slut.add(keyOf.get(e.itemId));
+    else if (e.type === 'out' && d.key) slut.add(d.key);
+  }
+  return [...slut].filter(k => k && !inStockKeys.has(k));
+}
+
 // ---------- Inköpslista ----------
 export function addToList(list, texts, recipe, now = Date.now()) {
   const have = new Set(list.filter(x => !x.done).map(x => x.text.toLowerCase()));

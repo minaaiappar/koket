@@ -75,3 +75,20 @@ test('import kan lägga varor i inköpslistan', () => {
   const r = R.parseImport({ format: 'koket-recept', recipes: [{ name: 'X' }], list: ['Chilisås', 3, ''] }, h => h);
   assert.deepEqual(r.list, ['Chilisås']);
 });
+
+test('slut i lagret: bara uttryckligen slutmarkerade varor (INTEGRATION-001)', () => {
+  const ev = [
+    { id: '1', type: 'add', itemId: 'a', data: { key: 'mjolk', level: 100 } },
+    { id: '2', type: 'update', itemId: 'a', data: { level: 0 } },          // mjölk slut
+    { id: '3', type: 'add', itemId: 'b', data: { key: 'smor', level: 50 } },
+    { id: '4', type: 'remove', itemId: 'b' },                               // borttagen, inte slut
+    { id: '5', type: 'add', itemId: 'c', data: { key: 'ost', level: 100 } },
+    { id: '6', type: 'update', itemId: 'c', data: { level: 0 } },
+    { id: '7', type: 'undo', target: '6' },                                 // ångrad slutmarkering
+    { id: '8', type: 'out', data: { key: 'lok' } },                         // noterad som slut
+    { id: '9', type: 'add', itemId: 'd', data: { key: 'agg', level: 100 } },
+    { id: '10', type: 'update', itemId: 'd', data: { level: 0 } },
+    { id: '11', type: 'add', itemId: 'e', data: { key: 'agg', level: 100 } }, // ny förpackning finns → inte slut
+  ];
+  assert.deepEqual(R.outOfStockKeys(ev, new Set(['ost', 'agg'])).sort(), ['lok', 'mjolk']);
+});

@@ -5,7 +5,7 @@
 const SCOPE = new URL(self.registration.scope);
 const IS_TEST = SCOPE.pathname.endsWith('/test/');
 const PREFIX = IS_TEST ? 'koket-002-test-' : 'koket-002-v';
-const CACHE = PREFIX + '15';
+const CACHE = PREFIX + '16';
 const FILES = ['./', 'index.html', 'app.js', 'core.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'recipes.js', 'recipes-core.js'];
 const TEST_PATH = new URL('test/', SCOPE).pathname;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

@@ -34,7 +34,7 @@ function outOfStock() {
   const S = window.__koket && window.__koket.S;
   if (!S) return [];
   const inStock = new Set(buildInventory(S.events).map(i => i.key));
-  return Object.values(S.products).filter(p => !inStock.has(p.key)).map(p => p.name).sort((a, b) => a.localeCompare(b, 'sv'));
+  return R.outOfStockKeys(S.events, inStock).map(k => (S.products[k] || {}).name || k).sort((a, b) => a.localeCompare(b, 'sv'));
 }
 
 // ---------- Vyläge ----------

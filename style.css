@@ -70,3 +70,25 @@ button.wide{width:100%;margin-top:12px;min-height:48px}
 button.link{min-height:44px}
 .badge{font-size:12px;background:#b3261e;color:#fff;border-radius:4px;padding:1px 6px;vertical-align:middle}
 .mini .ok-btn{flex:1 1 100%}
+
+/* 2026-12-20.1-test: recept och inköpslista */
+textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%;background:#fff;margin:4px 0;resize:vertical}
+.grow{flex:1;display:block}
+#rc-tabs{margin-bottom:8px}
+#rc-tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{padding:8px 12px;border-radius:20px;min-height:40px}
+.chips button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.rc-sort{margin:4px 0;color:var(--mut)}.rc-sort select{width:auto}
+.rc-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left}
+.rc-name{font-weight:600}
+.rc-title{font-size:20px;margin:8px 0 2px}
+.rc-ing{margin:4px 0}.rc-ing .tag{white-space:normal}
+.rc-text{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.rc-actions{margin-top:14px}
+.rc-done{text-decoration:line-through;color:var(--mut)}
+#rc-toast{position:fixed;left:12px;right:12px;bottom:16px;max-width:616px;margin:auto;background:#222;color:#fff;border-radius:12px;padding:12px}
+nav button{font-size:14px}
+a.button{display:inline-block;text-decoration:none;text-align:center}
+#rcf-paste-box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
+.ok-note{background:#e6f2ec;color:var(--g);padding:8px 10px;border-radius:10px;margin:10px 0}
