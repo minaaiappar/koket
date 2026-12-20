@@ -63,7 +63,7 @@ function commonSuffix(a, b) { let n = 0; while (n < a.length && n < b.length && 
 // Svenska sammansättningar har huvudordet sist: "rödlök" är en lök, "vispgrädde" en grädde.
 function tokenScore(t, p) {
   if (t === p) return t.length + 2;
-  if (p.endsWith(t) && t.length >= 3) return t.length;
+  if (p.endsWith(t) && t.length >= 4) return t.length; // korta ord (ris, lök) måste stämma exakt: "ris" ≠ "sparris"
   if (t.endsWith(p) && p.length >= 4) return p.length;
   const c = commonSuffix(t, p);
   return c >= 5 ? c - 1 : 0;
