@@ -101,3 +101,9 @@ test('borttagen förpackning blir inte slut av en senare nivå 0 (ChatGPT P2-2)'
   ];
   assert.deepEqual(R.outOfStockKeys(ev, new Set()), []);
 });
+
+test('korta ingrediensord matchar bara hela ord (ris ≠ sparris)', () => {
+  const stock = [{ name: 'Grön sparris fryst', level: 100 }, { name: 'Jasminris', level: 100 }];
+  assert.equal(R.matchStock('ris', [stock[0]]), null);
+  assert.equal(R.matchStock('ris', [{ name: 'Ris jasmin', level: 100 }]).name, 'Ris jasmin');
+});

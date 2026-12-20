@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.11-test (ris ≠ sparris)
+
+- Mikael 20 dec 19:54: Flygande Jakob visade allt som "finns inte hemma" – orsak: leveransen och kvittot var inte inlagda i produktionens lager (inte matchningsfel). Kontroll med båda inlagda hittade dock ett fel: "ris" matchade "Grön sparris". Korta ord (under 4 tecken) måste nu vara hela ord. Kvittot finns nu även som tilläggsfil. recept.test 11/11, recept-ui 29/29, tillagg-ui 9/9.
+
 ## Produktion 2026-12-20.10 (20 dec 2026)
 
 - Mikael godkände 19:45 (beslutskort "Ja, byt vanliga appen nu"). Roten byggd med `node tools/build-prod.mjs .`. Föregående produktion: 6127393 (2026-12-20.9).
