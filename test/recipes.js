@@ -28,7 +28,7 @@ window.addEventListener('storage', e => { if (e.key === KEY) { load(); if (isAct
 function stockItems() {
   const S = window.__koket && window.__koket.S;
   if (!S) return [];
-  return buildInventory(S.events).map(i => ({ ...i, name: (S.products[i.key] || {}).name || i.key }));
+  return R.stockByProduct(buildInventory(S.events), S.products);
 }
 function outOfStock() {
   const S = window.__koket && window.__koket.S;
@@ -36,7 +36,6 @@ function outOfStock() {
   const inStock = new Set(buildInventory(S.events).map(i => i.key));
   return Object.values(S.products).filter(p => !inStock.has(p.key)).map(p => p.name).sort((a, b) => a.localeCompare(b, 'sv'));
 }
-const levelText = i => i.amount != null ? `${i.amount} ${i.unit}` : (i.level === 100 ? 'oöppnad' : i.level + ' %');
 
 // ---------- Vyläge ----------
 const V = { tab: 'list', cat: 'alla', detail: null, portions: null, editing: null, confirmDelete: false };
@@ -78,7 +77,7 @@ function renderList() {
     const s = st.get(r.id);
     return `<button type="button" class="item rc-item" data-id="${esc(r.id)}">
       <span class="rc-name">${r.favorite ? '★ ' : ''}${esc(r.name)}</span>
-      <span class="muted small">${esc(R.CATEGORIES[r.category])}${r.portions ? ` · ${r.portions} port.` : ''}${s.total ? ` · ${s.have} av ${s.total} hemma` : ''}</span></button>`;
+      <span class="muted small">${esc(R.CATEGORIES[r.category])}${r.portions ? ` · ${r.portions} port.` : ''}${s.total ? ` · ${s.have} av ${s.total} hemma${s.short ? `, ${s.short} räcker inte` : ''}` : ''}</span></button>`;
   }).join('');
 }
 
@@ -98,12 +97,19 @@ function renderDetail() {
       ${r.portions ? `<span class="row qty"><button type="button" id="rc-pminus" aria-label="Färre portioner">−</button><span aria-live="polite">${portions} port.</span><button type="button" id="rc-pplus" aria-label="Fler portioner">+</button></span>` : '<span class="muted small">Portioner saknas i receptet</span>'}
     </div>
     <h3 class="sec-h">Ingredienser</h3>
-    <p class="muted small">${s.total ? `${s.have} av ${s.total} finns troligen hemma (basvaror som salt och peppar räknas inte). ` : ''}Bocka i det du behöver köpa.</p>
+    <div id="rc-sum"></div>
     <div id="rc-ings">${s.rows.map((row, i) => {
       const line = R.scaleLine(row.line, factor);
+      const scaledNeed = row.needTotal ? { unit: row.needTotal.unit, value: row.needTotal.value * factor } : null;
+      const enough = scaledNeed ? row.match.have.value >= scaledNeed.value * 0.999 : null;
+      row.buy = !row.basic && (!row.match || enough === false);
+      const has = row.match ? `${esc(row.match.name)}${row.match.have ? ', ca ' + R.formatBase(row.match.have) : ''}` : '';
       const tag = row.basic ? '<span class="tag">basvara</span>'
-        : row.match ? `<span class="tag">hemma: ${esc(row.match.name)} ${esc(levelText(row.match))}</span>` : '';
-      return `<label class="pack rc-ing"><input type="checkbox" data-i="${i}" ${!row.basic && !row.match ? 'checked' : ''}><span>${esc(line)} ${tag}</span></label>`;
+        : !row.match ? '<span class="tag warn-tag">finns inte hemma</span>'
+        : enough === true ? `<span class="tag">räcker: ${has}</span>`
+        : enough === false ? `<span class="tag warn-tag">räcker inte: har ${has}, behöver ${R.formatBase(scaledNeed)}${row.shared ? ' totalt' : ''}</span>`
+        : `<span class="tag">hemma: ${has} (mängden kan inte jämföras)</span>`;
+      return `<label class="pack rc-ing"><input type="checkbox" data-i="${i}" ${row.buy ? 'checked' : ''}><span>${esc(line)} ${tag}</span></label>`;
     }).join('') || '<p class="muted">Inga ingredienser angivna.</p>'}</div>
     ${s.rows.length ? '<button type="button" id="rc-tolist" class="primary wide">Lägg ibockade i inköpslistan</button>' : ''}
     ${r.instructions ? `<h3 class="sec-h">Gör så här</h3><div class="rc-text">${esc(r.instructions)}</div>` : ''}
@@ -113,6 +119,11 @@ function renderDetail() {
     </div>
     <div id="rc-del-confirm" class="warn" ${V.confirmDelete ? '' : 'hidden'}><p>Ta bort ”${esc(r.name)}”? Det går inte att ångra (utom genom att importera en exporterad fil).</p>
       <div class="row wrap"><button type="button" id="rc-del-yes" class="primary">Ta bort</button><button type="button" id="rc-del-no">Avbryt</button></div></div>`;
+  const buy = s.rows.filter(x => x.buy), short = buy.filter(x => x.match);
+  $('#rc-sum').innerHTML = !s.total ? '<p class="muted small">Bocka i det du behöver köpa.</p>'
+    : buy.length ? `<p class="warn">${buy.length} av ${s.total} ingredienser måste köpas${short.length ? ` (varav ${short.length} som finns hemma men inte räcker)` : ''}. De är förbockade – tryck på knappen under listan för att lägga dem i inköpslistan.</p>`
+    : `<p class="ok-note">Allt finns hemma i tillräcklig mängd, så långt appen kan jämföra.</p>`;
+  $('#rc-sum').insertAdjacentHTML('beforeend', '<p class="muted small">Mängderna hemma är uppskattade från nivån (t.ex. 50 % av 500 g). Basvaror som salt och peppar räknas inte.</p>');
   $('#rc-back').onclick = () => { V.detail = null; V.portions = null; V.confirmDelete = false; render(); };
   $('#rc-fav').onclick = () => { r.favorite = !r.favorite; save(); renderDetail(); };
   if (r.portions) {
@@ -121,7 +132,10 @@ function renderDetail() {
   }
   const tl = $('#rc-tolist');
   if (tl) tl.onclick = () => {
-    const picked = [...document.querySelectorAll('#rc-ings input:checked')].map(c => R.scaleLine(s.rows[+c.dataset.i].line, factor));
+    const picked = [...document.querySelectorAll('#rc-ings input:checked')].map(c => {
+      const row = s.rows[+c.dataset.i], line = R.scaleLine(row.line, factor);
+      return row.match && row.match.have ? `${line} (hemma ca ${R.formatBase(row.match.have)})` : line;
+    });
     if (!picked.length) { toastMsg('Inget är ibockat.'); return; }
     const res = R.addToList(D.list, picked, r.name);
     D.list = res.list;

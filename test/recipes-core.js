@@ -84,15 +84,76 @@ export function matchStock(ingName, stock) {
   return bestScore >= 3 ? best : null;
 }
 
+// ---------- Mängdjämförelse ----------
+// Basenheter: g (vikt), ml (volym), st (antal). Mått som inte kan räknas om ger null.
+const TO_BASE = { g: ['g', 1], kg: ['g', 1000], hg: ['g', 100], ml: ['ml', 1], cl: ['ml', 10], dl: ['ml', 100], l: ['ml', 1000], liter: ['ml', 1000],
+  msk: ['ml', 15], tsk: ['ml', 5], krm: ['ml', 1], st: ['st', 1] };
+// Behov för en ingrediensrad: {unit, value} eller null. Rad utan enhet ("3 ägg") räknas i styck.
+export function needOf(line) {
+  const p = parseQty(line);
+  if (p.qty == null) return null;
+  const q = p.qty2 != null ? Math.max(p.qty, p.qty2) : p.qty;
+  const w = (p.rest.split(/\s+/)[0] || '').toLowerCase().replace(/\.$/, '');
+  if (TO_BASE[w]) return { unit: TO_BASE[w][0], value: q * TO_BASE[w][1] };
+  if (UNITS.has(w)) return null; // paket, burk, knippe … går inte att jämföra
+  return { unit: 'st', value: q };
+}
+// Förpackningsstorlek, t.ex. "500 g", "ca 1 kg", "1,5 l", "12×33 cl", "10 st".
+export function parseSize(size) {
+  const m = String(size || '').toLowerCase().replace(/^ca\.?\s*/, '').match(/^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*([a-zåäö]+)/);
+  if (!m || !TO_BASE[m[3]]) return null;
+  const [unit, f] = TO_BASE[m[3]];
+  return { unit, value: (m[1] ? +m[1] : 1) * Number(m[2].replace(',', '.')) * f };
+}
+// Lagret per produkt: summerar alla förpackningar. have = {unit, value} eller null om storleken är okänd.
+// items: lager ur buildInventory, products: registret (key → {name, size}).
+export function stockByProduct(items, products) {
+  const by = new Map();
+  for (const i of items) {
+    const p = products[i.key] || { name: i.key };
+    let e = by.get(i.key);
+    if (!e) { e = { key: i.key, name: p.name || i.key, level: 0, packs: 0, levels: [], have: { unit: null, value: 0 }, unknown: false }; by.set(i.key, e); }
+    e.packs++; e.levels.push(i.level); e.level = Math.max(e.level, i.level ?? 0);
+    let part = null;
+    if (i.amount != null) part = { unit: i.unit, value: i.amount };
+    else { const sz = parseSize(p.size); if (sz) part = { unit: sz.unit, value: sz.value * (i.level ?? 100) / 100 }; }
+    if (!part || (e.have.unit && e.have.unit !== part.unit)) e.unknown = true;
+    else { e.have.unit = part.unit; e.have.value += part.value; }
+  }
+  return [...by.values()].map(e => ({ ...e, have: e.unknown || !e.have.unit ? null : e.have }));
+}
+export function formatBase(a) {
+  if (!a) return '';
+  const v = a.value;
+  if (a.unit === 'g') return v >= 1000 ? formatNum(v / 1000).replace('.', ',') + ' kg' : Math.round(v) + ' g';
+  if (a.unit === 'ml') return v >= 2000 ? formatNum(v / 1000) + ' l' : v >= 100 ? formatNum(v / 100) + ' dl' : Math.round(v) + ' ml';
+  return formatNum(v) + ' st';
+}
+
 // Status för varje ingrediens + andel som finns hemma (basvaror räknas inte).
+// Varje rad får enough: true (räcker), false (räcker inte) eller null (finns, men mängden kan inte jämföras).
+// Flera rader som träffar samma vara (t.ex. grädde i både kött och sås) räknas ihop.
 export function recipeStatus(recipe, stock) {
   const rows = recipe.ingredients.map(line => {
     const name = ingredientName(line), basic = isBasic(name);
-    return { line, name, basic, match: basic ? null : matchStock(name, stock) };
+    return { line, name, basic, match: basic ? null : matchStock(name, stock), need: needOf(line), enough: null };
   });
+  const total = new Map();
+  for (const r of rows) if (r.match) {
+    const t = total.get(r.match.key ?? r.match.name) || { rows: [], unit: undefined, value: 0, bad: false };
+    t.rows.push(r);
+    if (!r.need || (t.unit && t.unit !== r.need.unit)) t.bad = true; else { t.unit = r.need.unit; t.value += r.need.value; }
+    total.set(r.match.key ?? r.match.name, t);
+  }
+  for (const t of total.values()) {
+    const have = t.rows[0].match.have;
+    const comparable = !t.bad && have && have.unit === t.unit;
+    for (const r of t.rows) { r.enough = comparable ? have.value >= t.value * 0.999 : null; r.needTotal = comparable ? { unit: t.unit, value: t.value } : null; r.shared = t.rows.length > 1; }
+  }
   const counted = rows.filter(r => !r.basic);
-  const have = counted.filter(r => r.match).length;
-  return { rows, have, total: counted.length, share: counted.length ? have / counted.length : 0 };
+  const have = counted.filter(r => r.match && r.enough !== false).length;
+  const short = counted.filter(r => r.match && r.enough === false).length;
+  return { rows, have, short, total: counted.length, share: counted.length ? have / counted.length : 0 };
 }
 
 // ---------- Recept: validering, import och export ----------

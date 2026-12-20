@@ -45,3 +45,17 @@ test('inköpslista: inga dubbletter, text för kopiering', () => {
   ({ list, added } = R.addToList(list, ['smör'], ''));
   assert.equal(R.listAsText(list), '- 1 dl mjölk (Pannkakor)\n- smör');
 });
+
+test('mängd hemma räcker / räcker inte', () => {
+  assert.deepEqual(R.parseSize('12×33 cl'), { unit: 'ml', value: 3960 });
+  assert.deepEqual(R.parseSize('ca 1 kg'), { unit: 'g', value: 1000 });
+  assert.equal(R.parseSize('1 påse'), null);
+  assert.deepEqual(R.needOf('2 msk smör'), { unit: 'ml', value: 30 });
+  assert.deepEqual(R.needOf('3 ägg'), { unit: 'st', value: 3 });
+  assert.equal(R.needOf('1 paket smördeg'), null);
+  const st = R.stockByProduct([{ key: 'a', level: 25 }, { key: 'b', level: 50 }, { key: 'c', level: 100 }, { key: 'c', level: 50 }],
+    { a: { name: 'Nötfärs 12%', size: '1 kg' }, b: { name: 'Vispgrädde 35%', size: '5 dl' }, c: { name: 'Ägg 10-p', size: '10 st' } });
+  const s = R.recipeStatus({ ingredients: ['400 g nötfärs', '1 dl grädde', '2 dl grädde', '3 ägg', 'salt'] }, st);
+  assert.deepEqual(s.rows.map(r => r.enough), [false, false, false, true, null]);
+  assert.deepEqual([s.have, s.short, s.total], [1, 3, 4]);
+});

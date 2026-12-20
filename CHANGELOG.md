@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.4-test (räcker det som finns hemma?)
+
+- Mikael 20 dec 12:47: läs ingredienserna, kolla om det som finns hemma räcker, annars säg att det måste på inköpslistan. Mängd hemma = exakt mängd eller nivå × förpackningsstorlek (registrets "Storlek", t.ex. 50 % av 500 g), summerat över förpackningar. Behov räknas om till g/ml/st (msk 15 ml, tsk 5 ml, krm 1 ml) och summeras när flera rader träffar samma vara. Varje rad visar "räcker", "räcker inte: har …, behöver …", "finns inte hemma" eller "mängden kan inte jämföras" (t.ex. 2 lökar mot 1 kg). Det som saknas eller inte räcker förbockas och sammanfattas överst. Cache `koket-002-test-12`. Tester: recept.test 6/6, recept-ui 27/27, core 25/25.
+
 ## Version 2026-12-20.3-test (ICA Recept)
 
 - Mikael 20 dec 12:44: "Lägg in https://www.ica.se/recept/". Knappen "Hitta recept på ICA" öppnar ICA Recept; med sökord i fältet söks via Google begränsat till ica.se/recept (ICA har ingen dokumenterad sökadress). Nytt recept: "Klistra in ett helt recept" delar upp kopierad text i namn, portioner, ingredienser och instruktioner; länk till ica.se ger källan "ICA Recept". Appen hämtar inget från ICA själv. Cache `koket-002-test-11`. tests/recept-ui.mjs 24/24.
