@@ -92,3 +92,12 @@ test('slut i lagret: bara uttryckligen slutmarkerade varor (INTEGRATION-001)', (
   ];
   assert.deepEqual(R.outOfStockKeys(ev, new Set(['ost', 'agg'])).sort(), ['lok', 'mjolk']);
 });
+
+test('borttagen förpackning blir inte slut av en senare nivå 0 (ChatGPT P2-2)', () => {
+  const ev = [
+    { id: '1', type: 'add', itemId: 'a', data: { key: 'mjolk', level: 100 } },
+    { id: '2', type: 'remove', itemId: 'a' },
+    { id: '3', type: 'update', itemId: 'a', data: { level: 0 } },
+  ];
+  assert.deepEqual(R.outOfStockKeys(ev, new Set()), []);
+});

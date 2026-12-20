@@ -1,5 +1,11 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.10-test (ChatGPT-granskning av .9, två P2)
+
+- P2-1: knappen "Lägg N varor i inköpslistan" räknar om när ingredienser bockas i/ur (inaktiv vid 0). Test: recept-ui "Knappens antal följer ibockningen".
+- P2-2: `outOfStockKeys` glömmer förpackningen vid `remove`, så add → remove → update nivå 0 ger inte "slut". Test: recept.test "borttagen förpackning …".
+- Produktionen orörd (2026-12-20.9). Tester: core 25/25, recept 10/10, recept-ui 29/29, tillagg-ui 9/9.
+
 ## Produktion 2026-12-20.9 (20 dec 2026)
 
 - Mikael godkände 19:38 (beslutskort) att knappen överst i receptet går till produktionen. Roten byggd med `node tools/build-prod.mjs .`. Föregående produktion: 3dbf6eb (2026-12-20.8).
