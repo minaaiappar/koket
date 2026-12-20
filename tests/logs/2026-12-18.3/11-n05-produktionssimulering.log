@@ -1,0 +1,9 @@
+### N05 i simulerad produktionssättning (rättad kod i roten och test/)  (2026-12-18T20:25:22Z, node v22.23.5, Google Chrome for Testing 158.0.8127.88 )
+
+KÖKET-002 – regressionstester för omgranskning 09  (BASE=http://localhost:8772/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N05     | GODKÄND   | 3.4 s   | Testversionens service worker raderar inte produktionens offlinecache – ["koket-002-v4","koket-002-test-4"]
+N05-B   | GODKÄND   | 3.4 s   | Produktionens service worker raderar inte testversionens cache (gäller koden i roten) – ["koket-002-test-4","koket-002-v4"]
+N05-C   | GODKÄND   | 4.0 s   | Produktionens cache tar inte upp testversionens filer
+
+3 av 3 godkända

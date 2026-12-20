@@ -1,0 +1,47 @@
+### Enhetstester 41c5912 (oförändrade, 19 st)  (2026-12-18T20:09:02Z, node v22.23.5, Google Chrome for Testing 158.0.8127.88 )
+# Subtest: V01 checksiffra EAN-13/EAN-8/UPC-A
+ok 1 - V01 checksiffra EAN-13/EAN-8/UPC-A
+# Subtest: V01 UPC-A normaliseras till EAN-13
+ok 2 - V01 UPC-A normaliseras till EAN-13
+# Subtest: V01 butiksintern kod 2x: nyckel = 7 första siffror, värde separat
+ok 3 - V01 butiksintern kod 2x: nyckel = 7 första siffror, värde separat
+# Subtest: V05 platsförslag: senaste val > kategoristatistik > kategoritabell
+ok 4 - V05 platsförslag: senaste val > kategoristatistik > kategoritabell
+# Subtest: V05 lär sig av val
+ok 5 - V05 lär sig av val
+# Subtest: V14 dubbelskydd inom 10 s
+ok 6 - V14 dubbelskydd inom 10 s
+# Subtest: V06/V15 händelselogg, flera förpackningar och ångra
+ok 7 - V06/V15 händelselogg, flera förpackningar och ångra
+# Subtest: V03 SLUT tar bort förpackningen
+ok 8 - V03 SLUT tar bort förpackningen
+# Subtest: V07 exakt mängd ersätter nivå
+ok 9 - V07 exakt mängd ersätter nivå
+# Subtest: V16/V17 osäkra och gamla saldon
+ok 10 - V16/V17 osäkra och gamla saldon
+# Subtest: V20 median
+ok 11 - V20 median
+# Subtest: V02 OFF-svar tolkas, okänt ger null
+ok 12 - V02 OFF-svar tolkas, okänt ger null
+# Subtest: P0-02 validateBackup: giltig fil godkänns
+ok 13 - P0-02 validateBackup: giltig fil godkänns
+# Subtest: P0-02 validateBackup: events [null], fel version, okänd typ, dubbla id, brutna referenser avvisas
+ok 14 - P0-02 validateBackup: events [null], fel version, okänd typ, dubbla id, brutna referenser avvisas
+# Subtest: P1-01 lastUndoable respekterar importgräns och undoTargets bara vald grupp
+ok 15 - P1-01 lastUndoable respekterar importgräns och undoTargets bara vald grupp
+# Subtest: P1-02 planSlut tar bara från vald plats
+ok 16 - P1-02 planSlut tar bara från vald plats
+# Subtest: P1-04 parseAmount: ingen tyst avkortning
+ok 17 - P1-04 parseAmount: ingen tyst avkortning
+# Subtest: P2-01 cleanName avvisar tomt namn
+ok 18 - P2-01 cleanName avvisar tomt namn
+# Subtest: P0-01 sortEvents ger samma ordning oavsett skrivordning
+ok 19 - P0-01 sortEvents ger samma ordning oavsett skrivordning
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 57.984817

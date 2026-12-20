@@ -1,0 +1,10 @@
+
+KÖKET-002 – regressionstester för omgranskning 13  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N19     | GODKÄND   | 5.1 s   | Gammalt Ångra efter import påverkar inte det importerade lagret – 3 upprepningar
+N19/nc  | GODKÄND   | 6.6 s   | Gammalt Ångra efter import påverkar inte det importerade lagret [utan flikmeddelanden] – 3 upprepningar
+N19-ok  | GODKÄND   | 1.2 s   | Ångra utan import emellan fungerar som förut
+N23     | GODKÄND   | 1.7 s   | Flikmeddelanden innan databasen öppnats ger inga sidfel (8 omladdningar, signal varannan ms) – 0 sidfel
+
+4 av 4 godkända
+exit 0

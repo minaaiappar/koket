@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: V01 checksiffra EAN-13/EAN-8/UPC-A
+ok 1 - V01 checksiffra EAN-13/EAN-8/UPC-A
+  ---
+  duration_ms: 0.79945
+  type: 'test'
+  ...
+# Subtest: V01 UPC-A normaliseras till EAN-13
+ok 2 - V01 UPC-A normaliseras till EAN-13
+  ---
+  duration_ms: 0.206209
+  type: 'test'
+  ...
+# Subtest: V01 butiksintern kod 2x: nyckel = 7 första siffror, värde separat
+ok 3 - V01 butiksintern kod 2x: nyckel = 7 första siffror, värde separat
+  ---
+  duration_ms: 0.117306
+  type: 'test'
+  ...
+# Subtest: V05 platsförslag: senaste val > kategoristatistik > kategoritabell
+ok 4 - V05 platsförslag: senaste val > kategoristatistik > kategoritabell
+  ---
+  duration_ms: 0.200683
+  type: 'test'
+  ...
+# Subtest: V05 lär sig av val
+ok 5 - V05 lär sig av val
+  ---
+  duration_ms: 0.564037
+  type: 'test'
+  ...
+# Subtest: V14 dubbelskydd inom 10 s
+ok 6 - V14 dubbelskydd inom 10 s
+  ---
+  duration_ms: 0.096809
+  type: 'test'
+  ...
+# Subtest: V06/V15 händelselogg, flera förpackningar och ångra
+ok 7 - V06/V15 händelselogg, flera förpackningar och ångra
+  ---
+  duration_ms: 0.322141
+  type: 'test'
+  ...
+# Subtest: V03 SLUT tar bort förpackningen
+ok 8 - V03 SLUT tar bort förpackningen
+  ---
+  duration_ms: 0.080615
+  type: 'test'
+  ...
+# Subtest: V07 exakt mängd ersätter nivå
+ok 9 - V07 exakt mängd ersätter nivå
+  ---
+  duration_ms: 0.171723
+  type: 'test'
+  ...
+# Subtest: V16/V17 osäkra och gamla saldon
+ok 10 - V16/V17 osäkra och gamla saldon
+  ---
+  duration_ms: 0.520954
+  type: 'test'
+  ...
+# Subtest: V20 median
+ok 11 - V20 median
+  ---
+  duration_ms: 0.151026
+  type: 'test'
+  ...
+# Subtest: V02 OFF-svar tolkas, okänt ger null
+ok 12 - V02 OFF-svar tolkas, okänt ger null
+  ---
+  duration_ms: 0.947117
+  type: 'test'
+  ...
+# Subtest: P0-02 validateBackup: giltig fil godkänns
+ok 13 - P0-02 validateBackup: giltig fil godkänns
+  ---
+  duration_ms: 0.544593
+  type: 'test'
+  ...
+# Subtest: P0-02 validateBackup: events [null], fel version, okänd typ, dubbla id, brutna referenser avvisas
+ok 14 - P0-02 validateBackup: events [null], fel version, okänd typ, dubbla id, brutna referenser avvisas
+  ---
+  duration_ms: 0.549737
+  type: 'test'
+  ...
+# Subtest: P1-01 lastUndoable respekterar importgräns och undoTargets bara vald grupp
+ok 15 - P1-01 lastUndoable respekterar importgräns och undoTargets bara vald grupp
+  ---
+  duration_ms: 0.133217
+  type: 'test'
+  ...
+# Subtest: P1-02 planSlut tar bara från vald plats
+ok 16 - P1-02 planSlut tar bara från vald plats
+  ---
+  duration_ms: 0.154652
+  type: 'test'
+  ...
+# Subtest: P1-04 parseAmount: ingen tyst avkortning
+ok 17 - P1-04 parseAmount: ingen tyst avkortning
+  ---
+  duration_ms: 0.25333
+  type: 'test'
+  ...
+# Subtest: P2-01 cleanName avvisar tomt namn
+ok 18 - P2-01 cleanName avvisar tomt namn
+  ---
+  duration_ms: 0.041311
+  type: 'test'
+  ...
+# Subtest: P0-01 sortEvents ger samma ordning oavsett skrivordning
+ok 19 - P0-01 sortEvents ger samma ordning oavsett skrivordning
+  ---
+  duration_ms: 0.079747
+  type: 'test'
+  ...
+# Subtest: N03 validateBackup avvisar ogiltiga ändringar
+ok 20 - N03 validateBackup avvisar ogiltiga ändringar
+  ---
+  duration_ms: 0.440317
+  type: 'test'
+  ...
+# Subtest: N03 itemProblem: slutligt lager kontrolleras
+ok 21 - N03 itemProblem: slutligt lager kontrolleras
+  ---
+  duration_ms: 0.145995
+  type: 'test'
+  ...
+# Subtest: N07/N15 v20Stats räknar bara kamera + känd vara + ritad bekräftelse; validTiming kräver konsekventa poster
+ok 22 - N07/N15 v20Stats räknar bara kamera + känd vara + ritad bekräftelse; validTiming kräver konsekventa poster
+  ---
+  duration_ms: 0.385025
+  type: 'test'
+  ...
+# Subtest: N15 eventErrors/validateBackup: nivå och mängd samtidigt avvisas
+ok 23 - N15 eventErrors/validateBackup: nivå och mängd samtidigt avvisas
+  ---
+  duration_ms: 0.16013
+  type: 'test'
+  ...
+# Subtest: N11 sanitizeDataset: skadat innehåll rensas, rapporteras och resultatet klarar validateBackup
+ok 24 - N11 sanitizeDataset: skadat innehåll rensas, rapporteras och resultatet klarar validateBackup
+  ---
+  duration_ms: 0.615741
+  type: 'test'
+  ...
+# Subtest: N14 exportPayload: timings är tal (äldre versioner), timingDetails bär detaljer; återläsning ger samma
+ok 25 - N14 exportPayload: timings är tal (äldre versioner), timingDetails bär detaljer; återläsning ger samma
+  ---
+  duration_ms: 0.235062
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20.016043

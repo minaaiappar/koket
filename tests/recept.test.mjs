@@ -1,0 +1,47 @@
+// Enhetstester för receptlogiken (node tests/recept.test.mjs)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../test/recipes-core.js';
+
+test('mängder: bråk, intervall, ca', () => {
+  assert.equal(R.scaleLine('3½ dl vetemjöl', 2), '7 dl vetemjöl');
+  assert.equal(R.scaleLine('½–1 dl grädde', 2), '1–2 dl grädde');
+  assert.equal(R.scaleLine('ca 8 dl mjöl', 0.5), 'ca 4 dl mjöl');
+  assert.equal(R.scaleLine('0,75 dl crème fraiche', 1), '0,75 dl crème fraiche');
+  assert.equal(R.scaleLine('salt', 3), 'salt');
+  assert.equal(R.scaleLine('400 g nötfärs', 1.5), '600 g nötfärs');
+});
+test('ingrediensnamn', () => {
+  assert.equal(R.ingredientName('1 bit ädelost, ca 150 g'), 'ädelost');
+  assert.equal(R.ingredientName('1 liten gul lök'), 'gul lök');
+  assert.equal(R.ingredientName('200 g smör (smältes)'), 'smör');
+  assert.ok(R.isBasic('svartpeppar eller vitpeppar'));
+  assert.ok(!R.isBasic('smör'));
+});
+test('matchning mot lagret (huvudordet sist)', () => {
+  const stock = [{ name: 'Arla Mellanmjölk 1,5 %', level: 50 }, { name: 'Matlagningsgrädde 15%', level: 75 }, { name: 'Lökpulver', level: 100 }];
+  assert.equal(R.matchStock('mjölk', stock).name, 'Arla Mellanmjölk 1,5 %');
+  assert.equal(R.matchStock('vispgrädde', stock).name, 'Matlagningsgrädde 15%');
+  assert.equal(R.matchStock('gul lök', stock), null);
+  const s = R.recipeStatus({ ingredients: ['2 dl mjölk', 'salt', '1 gul lök'] }, stock);
+  assert.deepEqual([s.have, s.total], [1, 2]);
+});
+test('import: Receptsnurran, eget format, skräp', () => {
+  const sn = [{ n: 'Test', c: 'mat', b: 4, i: ['1 dl mjölk'], h: '<p>Koka<script>x</script></p>', r: 'sida 1', o: ['Not'] }];
+  const { recipes } = R.parseImport(sn, h => h.replace(/<[^>]+>/g, ''));
+  assert.equal(recipes[0].name, 'Test'); assert.equal(recipes[0].portions, 4); assert.match(recipes[0].instructions, /Obs: Not/);
+  const again = R.parseImport(sn, h => h).recipes;
+  assert.equal(again[0].id, recipes[0].id, 'samma id vid ny import');
+  const m = R.mergeRecipes(recipes, again); assert.deepEqual([m.added, m.kept], [0, 1]);
+  assert.throws(() => R.parseImport({ x: 1 }, h => h));
+  assert.throws(() => R.parseImport([{ name: '' }], h => h));
+  const own = R.parseImport(R.exportRecipes(recipes, 0), h => h).recipes;
+  assert.equal(own[0].id, recipes[0].id);
+  assert.equal(R.cleanRecipe({ name: 'x', url: 'javascript:alert(1)' }).url, '');
+});
+test('inköpslista: inga dubbletter, text för kopiering', () => {
+  let { list, added } = R.addToList([], ['1 dl mjölk', '1 DL mjölk', ''], 'Pannkakor');
+  assert.equal(added, 1);
+  ({ list, added } = R.addToList(list, ['smör'], ''));
+  assert.equal(R.listAsText(list), '- 1 dl mjölk (Pannkakor)\n- smör');
+});

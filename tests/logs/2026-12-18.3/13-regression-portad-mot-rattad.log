@@ -1,0 +1,19 @@
+### Portad regression.mjs mot rättad version  (2026-12-18T20:33:33Z, node v22.23.5, Google Chrome for Testing 158.0.8127.88 )
+
+KÖKET-002 – regressionstester (granskning 07)  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+P0-01   | GODKÄND   | 420.2 s | Två flikar raderar inte varandras registreringar (20 körningar × 2 ordningar × lika/olika koder) – 80 körningar + samtidig ändring, inga förluster
+P0-02   | GODKÄND   | 6.9 s   | Misslyckad import ändrar ingenting; giltig import återläses exakt – 5 felaktiga filer + lagringsfel + avbrott: oförändrat; giltig import identisk
+P1-01   | GODKÄND   | 31.9 s  | Ångra efter import gör ingenting fel; Ångra gäller bara visad åtgärd
+P1-02   | GODKÄND   | 9.8 s   | SLUT tar bara från vald plats och ändrar inte inlärd plats
+P1-03   | GODKÄND   | 8.8 s   | Tydligt val mellan "Ändra befintlig" och "Lägg till ny" när varan finns hemma
+V14     | GODKÄND   | 11.2 s  | Dubblettvarning överlever omladdning och kräver aktivt val; försvinner efter 10 s
+P1-04   | GODKÄND   | 2.2 s   | Exakt mängd avkortas aldrig tyst
+P2-01   | GODKÄND   | 0.6 s   | Tomt produktnamn avvisas vid registrering och redigering
+P1-05   | GODKÄND   | 2.5 s   | Produktkortet ryms utan horisontell skroll vid 320/360/412 px och större text – ok vid 320, 320+, 360, 360+, 412, 412+
+P1-06   | GODKÄND   | 0.4 s   | Importera nås med tangentbordet och Avbryt ändrar inget
+P1-07   | GODKÄND   | 0.5 s   | Utan kameraläsare: EAN-fältet först och ingen svart yta; nekad kamera kan försökas igen
+P2-02   | GODKÄND   | 0.7 s   | Lager: fokus och aria-pressed efter byte, 44 px knappar, tomt filter förklaras, aktiv flik markeras
+MIG-01  | GODKÄND   | 0.3 s   | Befintligt lager från version 1 (produktionsappen) migreras utan förlust
+
+13 av 13 godkända

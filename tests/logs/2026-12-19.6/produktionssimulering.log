@@ -1,0 +1,25 @@
+
+KÖKET-002 – regressionstester för omgranskning 11  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N11     | GODKÄND   | 1.9 s   | Skadat innehåll i v1-data: inget ogiltigt saldo, varning visas, migrerade data klarar importvalideringen – 6 varianter
+N14     | GODKÄND   | 4.2 s   | Export kan läsas av äldre versioner (41c5912, ed9c126) och återläses oförändrad i nya – 41c5912: "Importen klar.", ed9c126: "Median 0.2 s över 1 registreringar (från…"
+N17     | GODKÄND   | 2.9 s   | Simulerad produktion identifierar sig som produktion och test som test
+EXPORT- | GODKÄND   | 78.7 s  | Efter varje åtgärdstyp kan exporten återläsas i en ny profil med identiskt innehåll – lägg till:ok, ändra:ok, ångra:ok, exakt mängd:ok, SLUT i lagervy:ok, namnbyte annan flik:ok, import:ok, återställning:ok
+CHAIN   | GODKÄND   | 3.1 s   | v1 → v2 → registrering → återgång → registrering → förnyad uppgradering: alla fält och historik – alla steg identiska
+
+5 av 5 godkända
+
+KÖKET-002 – regressionstester för omgranskning 09  (BASE=http://localhost:8772/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N05     | GODKÄND   | 3.3 s   | Testversionens service worker raderar inte produktionens offlinecache – ["koket-002-v7","koket-002-test-7"]
+N05-B   | GODKÄND   | 3.3 s   | Produktionens service worker raderar inte testversionens cache (gäller koden i roten) – ["koket-002-test-7","koket-002-v7"]
+N05-C   | GODKÄND   | 3.8 s   | Produktionens cache tar inte upp testversionens filer
+
+3 av 3 godkända
+
+KÖKET-002 – regressionstester för omgranskning 09  (BASE=http://localhost:8772/)
+ID      | Resultat  | Tid     | Test / anteckning
+MIG-01a | GODKÄND   | 0.4 s   | v1 → v2: version 2, fullständigt innehåll fält för fält, kv orörd
+MIG-01b | GODKÄND   | 6.0 s   | Skadade v1-databaser: appen startar, giltiga poster flyttas, dubbletter skrivs inte över, varning visas – 6 skadade varianter
+
+2 av 2 godkända

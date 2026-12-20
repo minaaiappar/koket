@@ -1,0 +1,24 @@
+
+KÖKET-002 – regressionstester för omgranskning 11  (BASE=http://localhost:8770/test/)
+ID      | Resultat  | Tid     | Test / anteckning
+N09     | GODKÄND   | 34.0 s  | Samtidig import och registrering: varje bekräftad registrering finns kvar (5+5 upprepningar, båda ordningarna) – 10 körningar utan förlorad bekräftad registrering
+N10     | GODKÄND   | 4.7 s   | Gammalt kort efter import: inget falskt sparbesked, exporten kan återläsas – besked: "(kortet stängdes av appen: Inte sparat)"
+N10-B   | GODKÄND   | 11.0 s  | Gammalt kort efter återställning (reservbyte): inget falskt sparbesked – besked: "(kortet stängdes av appen: Inte sparat)"
+N10-C   | GODKÄND   | 4.3 s   | Gammalt kort efter att förpackningen markerats SLUT i annan flik: ändringen avvisas, SLUT står kvar – besked: "Inte sparat: Förpackningen finns inte längre (ändrad i en annan flik). Inget ändrades – skanna eller öppna igen."
+N10/nc  | GODKÄND   | 5.2 s   | Gammalt kort efter import: inget falskt sparbesked, exporten kan återläsas [utan flikmeddelanden] – besked: "Inte sparat: Lagret har bytts ut (import eller återställning) sedan vyn öppnades. Inget ändrades – skanna eller öppna igen."
+N10-B/n | GODKÄND   | 11.4 s  | Gammalt kort efter återställning (reservbyte): inget falskt sparbesked [utan flikmeddelanden] – besked: "Inte sparat: Lagret har bytts ut (import eller återställning) sedan vyn öppnades. Inget ändrades – skanna eller öppna igen."
+N10-C/n | GODKÄND   | 4.2 s   | Gammalt kort efter att förpackningen markerats SLUT i annan flik: ändringen avvisas, SLUT står kvar [utan flikmeddelanden] – besked: "Inte sparat: Förpackningen finns inte längre (ändrad i en annan flik). Inget ändrades – skanna eller öppna igen."
+N11     | GODKÄND   | 2.0 s   | Skadat innehåll i v1-data: inget ogiltigt saldo, varning visas, migrerade data klarar importvalideringen – 6 varianter
+N12     | GODKÄND   | 7.2 s   | Överlappande filval: bara senast valda fil kan bekräftas
+N13     | GODKÄND   | 5.9 s   | Efter SLUT på sista förpackningen ger kortet alltid en väg att registrera
+N14     | GODKÄND   | 4.1 s   | Export kan läsas av äldre versioner (41c5912, ed9c126) och återläses oförändrad i nya – 41c5912: "Importen klar.", ed9c126: "Median 0.2 s över 1 registreringar (från…"
+N15     | GODKÄND   | 2.6 s   | Motstridig mängd/nivå och inkonsekventa V20-poster avvisas vid import
+N16     | GODKÄND   | 3.2 s   | Två lika förpackningar får skilda etiketter, och kvittot anger vilken som ändrades
+N17     | GODKÄND   | 2.9 s   | Simulerad produktion identifierar sig som produktion och test som test
+FLOW-2  | GODKÄND   | 13.8 s  | Efter "Lägg till ny" går befintliga förpackningar inte att ändra av misstag
+V20-B   | GODKÄND   | 1.8 s   | Upprepade avkodningsförsök räknas, och intern mätning skiljs från användartid
+EXPORT- | GODKÄND   | 77.6 s  | Efter varje åtgärdstyp kan exporten återläsas i en ny profil med identiskt innehåll – lägg till:ok, ändra:ok, ångra:ok, exakt mängd:ok, SLUT i lagervy:ok, namnbyte annan flik:ok, import:ok, återställning:ok
+CHAIN   | GODKÄND   | 3.2 s   | v1 → v2 → registrering → återgång → registrering → förnyad uppgradering: alla fält och historik – alla steg identiska
+
+18 av 18 godkända
+exit 0
