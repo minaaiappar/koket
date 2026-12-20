@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.13-test (tilläggsfil via Importera)
+
+- Mikael 20 dec 21:04: "Kan inte importera filerna". Filerna klarar appens kontroll (alla tre testade mot hans lager), så troligast valdes de med Importera, som kräver en hel säkerhetskopia. Nu känner Importera igen en tilläggsfil och visar Lägg till-bekräftelsen i stället. Bekräftelsen rullas fram så att den syns. tillagg-ui 11/11, recept-ui 29/29, core 25/25.
+
 ## Version 2026-12-20.12-test (matchning: allmänna huvudord)
 
 - Mikael 20 dec 20:55: appen ska kolla mot kalkylarket "Lager hemma och måltider". Appen kan inte läsa arket direkt; Claude har gjort en tilläggsfil av arkets varor som fanns hemma före leveransen 18/12 (41 rader, utan beställda och redan skannade rader). Kontroll med leverans + ark + kvitto: Flygande Jakob 7 av 9 hemma (saknas chilisås, jordnötter).

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
 const BASE = process.env.BASE || 'http://localhost:8770/test/';
-const [ADD, FULL] = process.argv.slice(2);
+const [ADD, FULL, ADD2] = process.argv.slice(2);
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEL  ') + m); if (!c) process.exitCode = 1; };
 const browser = await pw.chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, serviceWorkers: 'block' });
@@ -28,9 +28,15 @@ ok(after === before + 52, `Lagret växte ${before} → ${after}`);
 // 4. samma fil igen
 await p.click('nav button[data-view=settings]');
 await p.setInputFiles('#add-file', ADD); ok(/redan tillagd/.test(await toast()), 'Samma fil två gånger stoppas');
+// 4b. tilläggsfil vald med Importera (av misstag) ska ge Lägg till-bekräftelsen, inte ersätta
+if (ADD2) {
+  await p.setInputFiles('#import', ADD2); await p.waitForSelector('#add-confirm:not([hidden])');
+  ok(await p.isHidden('#import-confirm'), 'Tilläggsfil via Importera: ingen Ersätt-fråga');
+  await p.click('#add-yes'); ok(/förpackningar lades till/.test(await toast()), 'Tilläggsfil via Importera: tillagd');
+}
 // 5. ångra-historik och export fungerar
 await p.reload(); await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
-await p.click('nav button[data-view=stock]'); ok(await count() === after, 'Kvar efter omladdning');
+await p.click('nav button[data-view=stock]'); ok(await count() >= after, 'Kvar efter omladdning');
 ok((await p.textContent('#stock-list')).includes('Nötfärs 12%'), 'ICA-vara syns i lagret');
 const valid = await p.evaluate(async () => { const C = await import('./core.js'); return C.validateBackup(C.exportPayload(window.__koket.S, 'x')).ok; });
 ok(valid, 'Export efter tillägg klarar appens kontroll');
