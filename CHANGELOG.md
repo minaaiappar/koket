@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.5-test (Lägg till från fil)
+
+- Mikael 20 dec 14:10: "Lägg till från fil". Mer → Lägg till från fil läser en tilläggsfil (`kind: "tillagg"`) och lägger till förpackningar och saknade varor i EN transaktion via `commit` (samma generationskontroll som övriga ändringar). Befintliga varor och förpackningar ändras aldrig. Händelse-id = filens id + radnummer, så samma fil kan inte läggas till två gånger (databasen avvisar). En hel säkerhetskopia avvisas med hänvisning till Importera. Ny `C.prepareAddition`. Cache `koket-002-test-13`. Tester: tests/tillagg-ui.mjs 9/9, recept-ui 27/27, core 25/25.
+
 ## Version 2026-12-20.4-test (räcker det som finns hemma?)
 
 - Mikael 20 dec 12:47: läs ingredienserna, kolla om det som finns hemma räcker, annars säg att det måste på inköpslistan. Mängd hemma = exakt mängd eller nivå × förpackningsstorlek (registrets "Storlek", t.ex. 50 % av 500 g), summerat över förpackningar. Behov räknas om till g/ml/st (msk 15 ml, tsk 5 ml, krm 1 ml) och summeras när flera rader träffar samma vara. Varje rad visar "räcker", "räcker inte: har …, behöver …", "finns inte hemma" eller "mängden kan inte jämföras" (t.ex. 2 lökar mot 1 kg). Det som saknas eller inte räcker förbockas och sammanfattas överst. Cache `koket-002-test-12`. Tester: recept.test 6/6, recept-ui 27/27, core 25/25.

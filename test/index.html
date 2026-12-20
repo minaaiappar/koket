@@ -211,6 +211,14 @@
       <button id="import-btn" type="button">Importera</button>
       <input id="import" type="file" hidden>
     </div>
+    <h2>Lägg till från fil</h2>
+    <p class="muted">För leveranser och kvitton som Claude har gjort en tilläggsfil av. Förpackningarna läggs till ovanpå det du har; inget befintligt ändras eller tas bort. Samma fil kan bara läggas till en gång.</p>
+    <button id="add-btn" type="button">Lägg till från fil</button>
+    <input id="add-file" type="file" hidden>
+    <div id="add-confirm" class="warn" hidden>
+      <p id="add-text"></p>
+      <div class="row wrap"><button type="button" id="add-yes" class="primary">Lägg till</button><button type="button" id="add-no">Avbryt</button></div>
+    </div>
     <div id="import-confirm" class="warn" hidden>
       <p id="import-text"></p>
       <div class="row wrap"><button type="button" id="import-yes" class="primary">Ersätt</button><button type="button" id="import-no">Avbryt</button></div>

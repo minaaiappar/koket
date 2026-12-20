@@ -326,6 +326,43 @@ export function exportPayload({ products, events, placeStats, timings }, exporte
 // Mätposter som ska lagras vid import: detaljer om de finns, annars talen.
 export const importTimings = d => (Array.isArray(d.timingDetails) ? d.timingDetails : d.timings) || [];
 
+// ---------- Lägg till från fil (2026-12-20.5) ----------
+// Tilläggsfil: { app:'koket-002', kind:'tillagg', version:1, id, label, products:{key:{key,name,...}}, items:[{key,place,level|amount,unit,bestBefore}] }
+// Ger färdiga händelser med id som bestäms av filens id, så att samma fil inte kan läggas till två gånger
+// (andra gången stoppas skrivningen av databasen: id finns redan).
+export const ADDITION_KIND = 'tillagg';
+export function prepareAddition(d, existingProducts, now = Date.now()) {
+  const fail = m => ({ ok: false, errors: [m] });
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return fail('Filen är inte en tilläggsfil från Köket.');
+  if (d.app === 'koket-002' && d.kind !== ADDITION_KIND && Array.isArray(d.events)) return fail('Det här är en hel säkerhetskopia. Använd Importera (ersätter allt) i stället.');
+  if (d.app !== 'koket-002' || d.kind !== ADDITION_KIND || d.version !== 1) return fail('Filen är inte en tilläggsfil från Köket.');
+  if (typeof d.id !== 'string' || !/^[\w.:-]{1,80}$/.test(d.id)) return fail('Tilläggsfilen saknar giltigt id.');
+  if (!Array.isArray(d.items) || !d.items.length) return fail('Tilläggsfilen innehåller inga förpackningar.');
+  if (d.items.length > 500) return fail('Tilläggsfilen har för många förpackningar (högst 500).');
+  const fileProducts = d.products && typeof d.products === 'object' && !Array.isArray(d.products) ? d.products : {};
+  const create = {}, errors = [];
+  for (const [k, p] of Object.entries(fileProducts)) {
+    if (existingProducts[k]) continue; // befintlig vara ändras aldrig
+    if (!p || typeof p !== 'object' || p.key !== k || !cleanName(p.name)) { errors.push(`Vara ${k}: felaktig post.`); continue; }
+    if (p.lastPlace != null && !PLACES.includes(p.lastPlace)) { errors.push(`Vara ${k}: okänd plats.`); continue; }
+    create[k] = { key: k, name: cleanName(p.name), brand: typeof p.brand === 'string' ? p.brand : '', size: typeof p.size === 'string' ? p.size : '',
+      categories: Array.isArray(p.categories) ? p.categories.filter(x => typeof x === 'string') : [], category: typeof p.category === 'string' ? p.category : '',
+      source: typeof p.source === 'string' ? p.source : 'fil', confirmed: true, ...(p.lastPlace ? { lastPlace: p.lastPlace } : {}) };
+  }
+  const all = { ...existingProducts, ...create }, group = 'tillagg:' + d.id, events = [];
+  d.items.forEach((x, i) => {
+    const e = { id: `${d.id}:${i + 1}`, at: now + i, group, type: 'add', itemId: `${d.id}:p${i + 1}`,
+      data: x && typeof x === 'object' ? { key: x.key, place: x.place, level: x.level ?? null, amount: x.amount ?? null, unit: x.unit ?? null, bestBefore: x.bestBefore ?? null } : x };
+    const errs = eventErrors(e, all);
+    if (errs.length) errors.push(`Förpackning ${i + 1}: ${errs.join(', ')}.`);
+    else { const pr = itemProblem({ ...e.data }); if (pr) errors.push(`Förpackning ${i + 1}: ${pr}`); else events.push(e); }
+  });
+  if (errors.length) return { ok: false, errors };
+  const usedNew = new Set(events.map(e => e.data.key));
+  const newProducts = Object.values(create).filter(p => usedNew.has(p.key));
+  return { ok: true, errors: [], events, newProducts, label: typeof d.label === 'string' ? d.label.slice(0, 120) : d.id, existing: events.filter(e => existingProducts[e.data.key]).length };
+}
+
 // ---------- N03: fältkontroller för import ----------
 export const UNITS = ['g', 'ml', 'st'];
 const ADD_KEYS = ['key', 'place', 'level', 'amount', 'unit', 'bestBefore'];
