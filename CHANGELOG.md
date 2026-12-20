@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.7-test (receptfil kan fylla inköpslistan)
+
+- Receptfil får fältet `list` (varor) och `listFor` (receptnamn); vid import läggs varorna i inköpslistan (utan dubbletter). Första fil: Flygande Jakob + jordnötter och chilisås (Mikael 20 dec 17:00). Cache `koket-002-test-15`. recept.test 8/8, recept-ui 27/27.
+
 ## Version 2026-12-20.6-test (uppdatera recept via import)
 
 - Receptimport ersätter ett befintligt recept (samma id) om filens `updatedAt` är nyare; egna ändringar i appen får `updatedAt` vid sparande och skrivs inte över av äldre filer. Favorit behålls. Första användning: rättad "Brittens kaka" (Mikael 20 dec 15:21). Cache `koket-002-test-14`. recept.test 7/7, recept-ui 27/27.

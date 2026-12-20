@@ -200,12 +200,14 @@ async function importFile(file) {
   try {
     if (file.size > 5e6) throw new Error('Filen är för stor (max 5 MB).');
     const data = JSON.parse(await file.text());
-    const { recipes, skipped } = R.parseImport(data, htmlToText);
+    const { recipes, skipped, list } = R.parseImport(data, htmlToText);
     const m = R.mergeRecipes(D.recipes, recipes);
     D.recipes = m.recipes;
+    const l = R.addToList(D.list, list, typeof data.listFor === 'string' ? data.listFor.slice(0, 120) : '');
+    D.list = l.list;
     if (!save()) return;
     render();
-    msg(`${m.added} nya recept importerades.` + (m.updated ? ` ${m.updated} uppdaterades.` : '') + (m.kept ? ` ${m.kept} fanns redan i samma eller nyare version och lämnades orörda.` : '') + (skipped ? ` ${skipped} poster hoppades över.` : ''));
+    msg(`${m.added} nya recept importerades.` + (m.updated ? ` ${m.updated} uppdaterades.` : '') + (m.kept ? ` ${m.kept} fanns redan i samma eller nyare version och lämnades orörda.` : '') + (skipped ? ` ${skipped} poster hoppades över.` : '') + (l.added ? ` ${l.added} varor lades i inköpslistan.` : ''));
   } catch (e) { msg('Importen misslyckades: ' + (e instanceof SyntaxError ? 'filen är inte giltig JSON.' : e.message) + ' Inget ändrades.'); }
 }
 function exportFile() {

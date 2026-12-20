@@ -70,3 +70,8 @@ test('import uppdaterar bara när filen är nyare', () => {
   m = R.mergeRecipes([own], [newer]);
   assert.deepEqual([m.updated, m.kept], [0, 1]); assert.equal(m.recipes[0].name, 'Egen');
 });
+
+test('import kan lägga varor i inköpslistan', () => {
+  const r = R.parseImport({ format: 'koket-recept', recipes: [{ name: 'X' }], list: ['Chilisås', 3, ''] }, h => h);
+  assert.deepEqual(r.list, ['Chilisås']);
+});

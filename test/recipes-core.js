@@ -196,7 +196,7 @@ export function fromReceptsnurran(x, htmlToText) {
 export function parseImport(data, htmlToText) {
   let list;
   if (Array.isArray(data) && data.length && data[0] && typeof data[0] === 'object' && 'n' in data[0] && 'i' in data[0]) list = data.map(x => fromReceptsnurran(x, htmlToText));
-  else if (data && data.format === FORMAT && Array.isArray(data.recipes)) list = data.recipes;
+  else if (data && data.format === FORMAT && (Array.isArray(data.recipes) || Array.isArray(data.list))) list = data.recipes || [];
   else if (Array.isArray(data)) list = data;
   else throw new Error('Filen innehåller inga recept i ett känt format.');
   const out = [], seen = new Set();
@@ -206,8 +206,10 @@ export function parseImport(data, htmlToText) {
     if (!c || seen.has(c.id)) { skipped++; continue; }
     seen.add(c.id); out.push(c);
   }
-  if (!out.length) throw new Error('Filen innehåller inga giltiga recept.');
-  return { recipes: out, skipped };
+  // Valfritt: varor att lägga i inköpslistan ({format:'koket-recept', list:[text …]}).
+  const shop = data && !Array.isArray(data) && Array.isArray(data.list) ? data.list.filter(x => typeof x === 'string' && x.trim()).slice(0, 100) : [];
+  if (!out.length && !shop.length) throw new Error('Filen innehåller inga giltiga recept.');
+  return { recipes: out, skipped, list: shop };
 }
 
 // Lägger till nya recept. Ett befintligt recept (samma id) ersätts bara om filens version är nyare
