@@ -1,5 +1,10 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.12-test (matchning: allmänna huvudord)
+
+- Mikael 20 dec 20:55: appen ska kolla mot kalkylarket "Lager hemma och måltider". Appen kan inte läsa arket direkt; Claude har gjort en tilläggsfil av arkets varor som fanns hemma före leveransen 18/12 (41 rader, utan beställda och redan skannade rader). Kontroll med leverans + ark + kvitto: Flygande Jakob 7 av 9 hemma (saknas chilisås, jordnötter).
+- Kontrollen hittade två matchningsfel som rättats: "currypulver" matchade "Bakpulver" (allmänna huvudord som pulver, socker, buljong räknas inte som samma vara) och "rostade saltade jordnötter" matchade varan "Rosta" (tillagningsord ignoreras). Böjningar matchar nu: "bananer" ↔ "Banan". recept.test 12/12, recept-ui 29/29, tillagg-ui 9/9, core 25/25.
+
 ## Produktion 2026-12-20.11 (20 dec 2026)
 
 - Mikael godkände 20:56 (beslutskort "Ja, byt vanliga appen") att rättningen ris ≠ sparris går till produktionen. Roten byggd med `node tools/build-prod.mjs .`. Föregående produktion: ac67354 (2026-12-20.10).

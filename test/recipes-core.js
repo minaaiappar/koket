@@ -45,7 +45,7 @@ const UNITS = new Set(('g kg hg dl cl l ml msk tsk krm st pk paket p burk brk bu
 const SIZE = new Set('liten litet lite små stor stort stora medelstor medelstora ca cirka ev gärna'.split(' '));
 const STOP = new Set(('och eller till med utan för att som från fin fint fina färsk färska hackad hackade riven rivna rivet kokt kokta ' +
   'smält smältes smälta skalad skalade skivad skivade tärnad strimlad rumstempererade rumsvarmt kallt kall varm valfritt efter ' +
-  'smak behag önskemål stekning formen garnering servering oläsligt').split(' '));
+  'smak behag önskemål stekning formen garnering servering oläsligt rostad rostade saltad saltade osaltad osaltade').split(' '));
 // Basvaror som förutsätts finnas hemma; de räknas inte när andelen hemma beräknas.
 const BASIC = new Set(['salt', 'peppar', 'svartpeppar', 'vitpeppar', 'vatten', 'flingsalt', 'grovsalt', 'krydda', 'kryddor', 'ljummet', 'kokande', 'nymald', 'mald']);
 
@@ -60,13 +60,20 @@ export const isBasic = name => { const t = tokens(name); return t.length > 0 && 
 
 export const tokens = s => String(s).toLowerCase().split(/[^a-zåäöéü]+/).filter(t => t.length >= 3 && !STOP.has(t) && !UNITS.has(t) && !SIZE.has(t));
 function commonSuffix(a, b) { let n = 0; while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++; return n; }
+const GENERIC_HEADS = ['pulver', 'socker', 'krydda', 'kryddor', 'buljong', 'sylt', 'olja', 'vinäger', 'dressing', 'marinad', 'blandning'];
 // Svenska sammansättningar har huvudordet sist: "rödlök" är en lök, "vispgrädde" en grädde.
 function tokenScore(t, p) {
   if (t === p) return t.length + 2;
   if (p.endsWith(t) && t.length >= 4) return t.length; // korta ord (ris, lök) måste stämma exakt: "ris" ≠ "sparris"
   if (t.endsWith(p) && p.length >= 4) return p.length;
+  // Böjningar: "bananer" ↔ "banan", "tomater" ↔ "tomat" (högst 3 tecken ändelse).
+  const [a, b] = t.length <= p.length ? [t, p] : [p, t];
+  if (a.length >= 4 && b.startsWith(a) && b.length - a.length <= 3) return a.length;
+  // Samma huvudord i två sammansättningar ("vispgrädde" ~ "matlagningsgrädde") räknas, men inte
+  // när huvudordet är ett allmänt ord som pulver eller sås: "currypulver" är inte "bakpulver".
   const c = commonSuffix(t, p);
-  return c >= 5 ? c - 1 : 0;
+  if (c < 5 || GENERIC_HEADS.some(g => g.endsWith(t.slice(-c)))) return 0;
+  return c - 1;
 }
 export function nameScore(ingName, productName) {
   const it = tokens(ingName), pt = tokens(productName);

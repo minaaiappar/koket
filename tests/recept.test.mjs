@@ -107,3 +107,10 @@ test('korta ingrediensord matchar bara hela ord (ris ≠ sparris)', () => {
   assert.equal(R.matchStock('ris', [stock[0]]), null);
   assert.equal(R.matchStock('ris', [{ name: 'Ris jasmin', level: 100 }]).name, 'Ris jasmin');
 });
+test('matchning: allmänna huvudord, böjningar, tillagningsord', () => {
+  const stock = [{ name: 'Bakpulver', level: 100 }, { name: 'Banan i klase', level: 100 }, { name: 'Rosta', level: 100 }, { name: 'Vaniljsocker', level: 100 }];
+  assert.equal(R.matchStock('currypulver', stock), null, 'currypulver är inte bakpulver');
+  assert.equal(R.matchStock('strösocker', stock), null, 'strösocker är inte vaniljsocker');
+  assert.equal(R.matchStock('bananer', stock).name, 'Banan i klase');
+  assert.equal(R.matchStock('rostade saltade jordnötter', stock), null, '"rostade" är inte varan Rosta');
+});
