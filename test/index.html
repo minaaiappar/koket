@@ -15,6 +15,7 @@
   <nav aria-label="Vyer">
     <button data-view="scan" class="active" aria-current="page">Skanna</button>
     <button data-view="stock">Lager</button>
+    <button data-view="recipes">Recept</button>
     <button data-view="register">Register</button>
     <button data-view="settings">Mer</button>
   </nav>
@@ -136,6 +137,51 @@
     <div id="stock-list"></div>
   </section>
 
+  <!-- RECEPT (lagras separat i webbläsaren; läser lagret men skriver aldrig i det) -->
+  <section id="view-recipes" class="view">
+    <div id="rc-tabs" class="seg" role="group" aria-label="Recept eller inköpslista">
+      <button type="button" data-t="list" class="on" aria-pressed="true">Recept</button>
+      <button type="button" data-t="shop" aria-pressed="false">Inköpslista <span id="rc-shop-n"></span></button>
+    </div>
+    <div id="rc-list-pane">
+      <label for="rc-filter" class="label">Sök recept eller ingrediens</label>
+      <input id="rc-filter" type="search" placeholder="t.ex. köttfärs">
+      <div id="rc-cats" class="chips" role="group" aria-label="Kategori"></div>
+      <label class="row small rc-sort">Sortera <select id="rc-sort"><option value="name">Namn</option><option value="have">Mest hemma först</option></select></label>
+      <div id="rc-items"></div>
+      <div class="row wrap rc-actions">
+        <button type="button" id="rc-new" class="primary">+ Nytt recept</button>
+        <button type="button" id="rc-import-btn">Importera recept</button>
+        <button type="button" id="rc-export">Exportera recept</button>
+        <input id="rc-import" type="file" hidden>
+      </div>
+      <p id="rc-msg" class="muted" role="status"></p>
+    </div>
+    <div id="rc-detail" hidden></div>
+    <form id="rc-form" hidden novalidate>
+      <h2 id="rc-form-h">Nytt recept</h2>
+      <label for="rcf-name" class="label">Namn</label>
+      <input id="rcf-name" placeholder="t.ex. Köttfärssås">
+      <p id="rcf-error" class="error" hidden>Ange ett namn.</p>
+      <div class="row">
+        <label class="grow"><span class="label">Kategori</span>
+          <select id="rcf-cat"><option value="mat">Mat</option><option value="fika">Fika</option><option value="brod">Bröd</option><option value="till">Tillbehör</option><option value="ovrigt">Övrigt</option></select></label>
+        <label class="grow"><span class="label">Portioner</span><input id="rcf-portions" type="number" inputmode="numeric" min="1" max="100" placeholder="t.ex. 4"></label>
+      </div>
+      <label for="rcf-ings" class="label">Ingredienser, en per rad</label>
+      <textarea id="rcf-ings" rows="8" placeholder="500 g köttfärs&#10;1 gul lök&#10;2 dl grädde"></textarea>
+      <label for="rcf-text" class="label">Gör så här</label>
+      <textarea id="rcf-text" rows="8"></textarea>
+      <label for="rcf-source" class="label">Källa (valfritt)</label>
+      <input id="rcf-source" placeholder="t.ex. ICA Recept, ChatGPT, mormor">
+      <label for="rcf-url" class="label">Länk (valfritt)</label>
+      <input id="rcf-url" type="url" inputmode="url" placeholder="https://">
+      <div class="row"><button type="submit" class="primary">Spara recept</button><button type="button" id="rcf-cancel" class="link">Avbryt</button></div>
+    </form>
+    <div id="rc-shop-pane" hidden></div>
+    <div id="rc-toast" role="status" hidden></div>
+  </section>
+
   <!-- REGISTER -->
   <section id="view-register" class="view">
     <p class="muted">Ditt eget produktregister. Det används före Open Food Facts.</p>
@@ -173,5 +219,6 @@
 
 <div id="toast" hidden role="status"><span id="toast-text"></span><button id="toast-undo">Ångra</button></div>
 <script type="module" src="app.js"></script>
+<script type="module" src="recipes.js"></script>
 </body>
 </html>

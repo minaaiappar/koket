@@ -1,5 +1,14 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.1-test (recept och inköpslista)
+
+- Mikael 20 dec: "Jag skulle vilja få in recept i appen". Ny flik **Recept** i testversionen; produktionen i roten är orörd.
+- Recept lagras lokalt i webbläsaren (localStorage-nyckel `koket-recept-test`, i produktion `koket-recept`), skilt från lagrets IndexedDB. Receptdelen läser lagret men skriver aldrig i det; lagrets arkitektur och exportformat är oförändrade.
+- Funktioner: lista, sök (namn och ingrediens), kategorier, favoriter, sortering "Mest hemma först", eget recept (ny/ändra/ta bort), portionsomräkning, "finns troligen hemma" per ingrediens (namnmatchning mot lagret, basvaror räknas inte), inköpslista (från recept, fritext, "det som är slut i lagret"), kopiera listan, import/export av recept som JSON (eget format eller Receptsnurrans lista).
+- Receptsnurrans 140 recept finns som importfil utanför repot (privat innehåll ska inte ligga i det publika repot).
+- Nya filer: test/recipes.js, test/recipes-core.js. Cache `koket-002-test-9`. Tester: tests/recept.test.mjs (5/5), tests/recept-ui.mjs (17/17), tests/core.test.mjs 25/25.
+- Känd begränsning: receptens säkerhetskopia är en egen export (knappen Exportera recept), den ingår inte i lagrets export.
+
 ## Produktion 2026-12-19.6 (19 dec 2026)
 
 - Mikael godkände produktionsbytet uttryckligen 19 dec 07:47 (beslutskort "Ja, byt produktionen nu") efter godkänt mobiltest.

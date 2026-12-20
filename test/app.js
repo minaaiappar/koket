@@ -6,7 +6,7 @@ import * as C from './core.js';
 
 // N17: miljön avgörs av sökvägen och styr databas, rubrik och bygg-id. Samma kod i test och produktion.
 export const ENV = location.pathname.includes('/test/') ? 'test' : 'prod';
-export const BUILD = '2026-12-19.7' + (ENV === 'test' ? '-test' : '');
+export const BUILD = '2026-12-20.1' + (ENV === 'test' ? '-test' : '');
 
 // ---------- Lagring ----------
 // Lagringsregler (P0-01, N01, N09, N10):
@@ -169,6 +169,7 @@ function refreshView() {
   if (currentView === 'stock') renderStock();
   if (currentView === 'register') renderRegister();
   if (currentView === 'settings') renderSettings();
+  if (currentView === 'recipes' && window.__recipes) window.__recipes.render(); // recipes.js är en egen modul
 }
 
 // ---------- Kamera (P1-07) ----------
