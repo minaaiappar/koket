@@ -151,6 +151,10 @@ function renderDetail() {
     toastMsg(t);
   };
   document.querySelectorAll('.rc-tolist-top').forEach(b => b.onclick = () => tl && tl.onclick());
+  // Antalet på knappen följer vad som är ibockat.
+  const recount = () => { const n = document.querySelectorAll('#rc-ings input:checked').length;
+    document.querySelectorAll('.rc-tolist-top').forEach(b => { b.textContent = n ? `Lägg ${n} ${n === 1 ? 'vara' : 'varor'} i inköpslistan` : 'Inget ibockat'; b.disabled = !n; }); };
+  document.querySelectorAll('#rc-ings input').forEach(c => c.onchange = recount);
   $('#rc-edit').onclick = () => openForm(r);
   $('#rc-del').onclick = () => { V.confirmDelete = true; renderDetail(); $('#rc-del-yes').focus(); };
   $('#rc-del-no').onclick = () => { V.confirmDelete = false; renderDetail(); };

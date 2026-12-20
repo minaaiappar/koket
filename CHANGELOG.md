@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Produktion 2026-12-20.10 (20 dec 2026)
+
+- Mikael godkände 19:45 (beslutskort "Ja, byt vanliga appen nu"). Roten byggd med `node tools/build-prod.mjs .`. Föregående produktion: 6127393 (2026-12-20.9).
+
 ## Version 2026-12-20.10-test (ChatGPT-granskning av .9, två P2)
 
 - P2-1: knappen "Lägg N varor i inköpslistan" räknar om när ingredienser bockas i/ur (inaktiv vid 0). Test: recept-ui "Knappens antal följer ibockningen".

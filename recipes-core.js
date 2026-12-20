@@ -286,6 +286,7 @@ export function outOfStockKeys(events, inStockKeys) {
     if (e.type === 'undo' || undone.has(e.id)) continue;
     const d = e.data || {};
     if (e.type === 'add') { keyOf.set(e.itemId, d.key); if (d.level === 0 && d.amount == null) slut.add(d.key); }
+    else if (e.type === 'remove') keyOf.delete(e.itemId); // borttagen förpackning kan inte bli slut
     else if (e.type === 'update' && d.level === 0 && d.amount == null && keyOf.has(e.itemId)) slut.add(keyOf.get(e.itemId));
     else if (e.type === 'out' && d.key) slut.add(d.key);
   }
