@@ -59,3 +59,14 @@ test('mängd hemma räcker / räcker inte', () => {
   assert.deepEqual(s.rows.map(r => r.enough), [false, false, false, true, null]);
   assert.deepEqual([s.have, s.short, s.total], [1, 3, 4]);
 });
+
+test('import uppdaterar bara när filen är nyare', () => {
+  const a = R.cleanRecipe({ id: 'r1', name: 'Kaka', favorite: true });
+  const newer = R.cleanRecipe({ id: 'r1', name: 'Kaka v2', updatedAt: 100 });
+  let m = R.mergeRecipes([a], [newer]);
+  assert.deepEqual([m.added, m.updated, m.kept], [0, 1, 0]);
+  assert.equal(m.recipes[0].name, 'Kaka v2'); assert.equal(m.recipes[0].favorite, true);
+  const own = { ...m.recipes[0], name: 'Egen', updatedAt: 200 };
+  m = R.mergeRecipes([own], [newer]);
+  assert.deepEqual([m.updated, m.kept], [0, 1]); assert.equal(m.recipes[0].name, 'Egen');
+});

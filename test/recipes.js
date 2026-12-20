@@ -179,7 +179,7 @@ function submitForm(e) {
   if (!name) { $('#rcf-error').hidden = false; $('#rcf-name').setAttribute('aria-invalid', 'true'); $('#rcf-name').focus(); return; }
   const old = V.editing !== 'new' ? D.recipes.find(x => x.id === V.editing) : null;
   const rec = R.cleanRecipe({
-    id: old ? old.id : undefined, favorite: old ? old.favorite : false, createdAt: old ? old.createdAt : undefined,
+    id: old ? old.id : undefined, favorite: old ? old.favorite : false, createdAt: old ? old.createdAt : undefined, updatedAt: Date.now(),
     name, category: $('#rcf-cat').value, portions: $('#rcf-portions').value,
     ingredients: $('#rcf-ings').value, instructions: $('#rcf-text').value, source: $('#rcf-source').value, url: $('#rcf-url').value,
   });
@@ -205,7 +205,7 @@ async function importFile(file) {
     D.recipes = m.recipes;
     if (!save()) return;
     render();
-    msg(`${m.added} nya recept importerades.` + (m.kept ? ` ${m.kept} fanns redan och lämnades orörda.` : '') + (skipped ? ` ${skipped} poster hoppades över.` : ''));
+    msg(`${m.added} nya recept importerades.` + (m.updated ? ` ${m.updated} uppdaterades.` : '') + (m.kept ? ` ${m.kept} fanns redan i samma eller nyare version och lämnades orörda.` : '') + (skipped ? ` ${skipped} poster hoppades över.` : ''));
   } catch (e) { msg('Importen misslyckades: ' + (e instanceof SyntaxError ? 'filen är inte giltig JSON.' : e.message) + ' Inget ändrades.'); }
 }
 function exportFile() {

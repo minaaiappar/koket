@@ -178,6 +178,7 @@ export function cleanRecipe(r, now = Date.now()) {
     ingredients: lines(r.ingredients), instructions: str(r.instructions, LIMITS.text),
     source: str(r.source, LIMITS.source), url: /^https?:\/\//i.test(str(r.url, LIMITS.source)) ? str(r.url, LIMITS.source) : '',
     favorite: r.favorite === true, createdAt: Number.isFinite(r.createdAt) ? r.createdAt : now,
+    updatedAt: Number.isFinite(r.updatedAt) ? r.updatedAt : null,
   };
 }
 
@@ -209,11 +210,20 @@ export function parseImport(data, htmlToText) {
   return { recipes: out, skipped };
 }
 
-// Lägger till nya recept; befintliga (samma id) lämnas orörda så att egna ändringar inte skrivs över.
+// Lägger till nya recept. Ett befintligt recept (samma id) ersätts bara om filens version är nyare
+// (updatedAt) än den i appen; egna ändringar i appen får updatedAt = då de sparades och skrivs alltså inte över
+// av en äldre fil. Favoritmarkeringen behålls alltid.
 export function mergeRecipes(existing, incoming) {
-  const ids = new Set(existing.map(r => r.id));
-  const added = incoming.filter(r => !ids.has(r.id));
-  return { recipes: [...existing, ...added], added: added.length, kept: incoming.length - added.length };
+  const byId = new Map(existing.map(r => [r.id, r]));
+  let added = 0, updated = 0, kept = 0;
+  const out = existing.slice();
+  for (const r of incoming) {
+    const cur = byId.get(r.id);
+    if (!cur) { out.push(r); added++; continue; }
+    if ((r.updatedAt || 0) > (cur.updatedAt || 0)) { out[out.indexOf(cur)] = { ...r, favorite: cur.favorite, createdAt: cur.createdAt }; updated++; }
+    else kept++;
+  }
+  return { recipes: out, added, updated, kept };
 }
 
 export const exportRecipes = (recipes, exportedAt) => ({ format: FORMAT, version: 1, exportedAt: new Date(exportedAt).toISOString(), recipes });

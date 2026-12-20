@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.6-test (uppdatera recept via import)
+
+- Receptimport ersätter ett befintligt recept (samma id) om filens `updatedAt` är nyare; egna ändringar i appen får `updatedAt` vid sparande och skrivs inte över av äldre filer. Favorit behålls. Första användning: rättad "Brittens kaka" (Mikael 20 dec 15:21). Cache `koket-002-test-14`. recept.test 7/7, recept-ui 27/27.
+
 ## Version 2026-12-20.5-test (Lägg till från fil)
 
 - Mikael 20 dec 14:10: "Lägg till från fil". Mer → Lägg till från fil läser en tilläggsfil (`kind: "tillagg"`) och lägger till förpackningar och saknade varor i EN transaktion via `commit` (samma generationskontroll som övriga ändringar). Befintliga varor och förpackningar ändras aldrig. Händelse-id = filens id + radnummer, så samma fil kan inte läggas till två gånger (databasen avvisar). En hel säkerhetskopia avvisas med hänvisning till Importera. Ny `C.prepareAddition`. Cache `koket-002-test-13`. Tester: tests/tillagg-ui.mjs 9/9, recept-ui 27/27, core 25/25.
