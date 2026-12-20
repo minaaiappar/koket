@@ -51,6 +51,9 @@ if (FILE) {
   await p.click('#rc-cats [data-c=fika]'); ok(/56 recept/.test(await p.textContent('#rc-items')), 'Kategorifilter fika');
   await p.click('#rc-cats [data-c=alla]'); await p.fill('#rc-filter', 'köttfärs');
   const n = (await p.textContent('#rc-items')).match(/(\d+) recept/); ok(n && +n[1] > 3, 'Sök på ingrediens: ' + (n && n[0]));
+  await p.fill('#rc-filter', 'köttfärs grädde'); const n2 = (await p.textContent('#rc-items')).match(/(\d+) recept/);
+  ok(n2 && +n2[1] >= 1 && +n2[1] < +n[1], 'Sök på två ord smalnar av: ' + (n2 && n2[0]));
+  await p.fill('#rc-filter', 'creme fraiche'); ok(/\d+ recept/.test(await p.textContent('#rc-items')), 'Sök utan accent hittar crème fraiche');
   await p.fill('#rc-filter', ''); await p.selectOption('#rc-sort', 'have');
   await p.click('.rc-item >> nth=0'); await p.click('#rc-fav');
   await p.click('#rc-back'); await p.click('#rc-cats [data-c=fav]'); ok(/1 recept/.test(await p.textContent('#rc-items')), 'Favorit');

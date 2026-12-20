@@ -61,10 +61,10 @@ export function render() {
 function renderList() {
   const cats = { alla: 'Alla', fav: '★ Favoriter', ...R.CATEGORIES };
   $('#rc-cats').innerHTML = Object.entries(cats).map(([k, v]) => `<button type="button" data-c="${k}" class="${V.cat === k ? 'on' : ''}" aria-pressed="${V.cat === k}">${v}</button>`).join('');
-  const f = $('#rc-filter').value.trim().toLowerCase();
+  const words = R.searchWords($('#rc-filter').value);
   const stock = stockItems();
   let list = D.recipes.filter(r => (V.cat === 'alla' || (V.cat === 'fav' ? r.favorite : r.category === V.cat))
-    && (!f || r.name.toLowerCase().includes(f) || r.ingredients.some(i => i.toLowerCase().includes(f))));
+    && R.matchesSearch(r, words));
   const st = new Map(list.map(r => [r.id, R.recipeStatus(r, stock)]));
   const byName = (a, b) => a.name.localeCompare(b.name, 'sv');
   list.sort($('#rc-sort').value === 'have' ? (a, b) => st.get(b.id).share - st.get(a.id).share || byName(a, b) : byName);
@@ -73,7 +73,7 @@ function renderList() {
     box.innerHTML = `<p class="muted">Inga recept ännu. Lägg till ett eget med <b>+ Nytt recept</b>, eller importera en receptfil (till exempel recepten från Receptsnurran).</p>`;
     return;
   }
-  if (!list.length) { box.innerHTML = `<p class="muted">Inga recept matchar.</p>`; return; }
+  if (!list.length) { box.innerHTML = `<p class="muted">Inga recept matchar${words.length ? ' sökningen' : ''}${V.cat !== 'alla' ? ' i den valda kategorin' : ''}.</p>`; return; }
   box.innerHTML = `<p class="muted small">${list.length} recept${stock.length ? '' : ' · lagret är tomt, så inget visas som hemma'}</p>` + list.map(r => {
     const s = st.get(r.id);
     return `<button type="button" class="item rc-item" data-id="${esc(r.id)}">

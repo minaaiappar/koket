@@ -157,6 +157,16 @@ export function mergeRecipes(existing, incoming) {
 
 export const exportRecipes = (recipes, exportedAt) => ({ format: FORMAT, version: 1, exportedAt: new Date(exportedAt).toISOString(), recipes });
 
+// ---------- Sökning ----------
+// Alla ord måste finnas någonstans i receptet (namn, ingredienser, källa eller text). Skiftläge och accenter spelar ingen roll.
+const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u0307\u0309-\u036f]/g, '').normalize('NFC');
+export const searchWords = q => fold(q).split(/\s+/).filter(Boolean);
+export function matchesSearch(r, words) {
+  if (!words.length) return true;
+  const hay = fold([r.name, ...r.ingredients, r.source, r.instructions].join(' '));
+  return words.every(w => hay.includes(w));
+}
+
 // ---------- Inköpslista ----------
 export function addToList(list, texts, recipe, now = Date.now()) {
   const have = new Set(list.filter(x => !x.done).map(x => x.text.toLowerCase()));

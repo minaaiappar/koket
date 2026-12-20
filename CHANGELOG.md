@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.2-test (bättre receptsökning)
+
+- Mikael 20 dec 10:31: "Lägg till sökfunktion för att hitta recept". Sökningen matchar nu flera ord (alla måste finnas), söker även i källa och instruktionstext, och bryr sig inte om accenter (creme = crème). Tydligare sökfält. Cache `koket-002-test-10`. tests/recept-ui.mjs 19/19.
+
 ## Version 2026-12-20.1-test (recept och inköpslista)
 
 - Mikael 20 dec: "Jag skulle vilja få in recept i appen". Ny flik **Recept** i testversionen; produktionen i roten är orörd.
