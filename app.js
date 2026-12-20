@@ -6,7 +6,7 @@ import * as C from './core.js';
 
 // N17: miljön avgörs av sökvägen och styr databas, rubrik och bygg-id. Samma kod i test och produktion.
 export const ENV = location.pathname.includes('/test/') ? 'test' : 'prod';
-export const BUILD = '2026-12-20.11' + (ENV === 'test' ? '-test' : '');
+export const BUILD = '2026-12-20.13' + (ENV === 'test' ? '-test' : '');
 
 // ---------- Lagring ----------
 // Lagringsregler (P0-01, N01, N09, N10):
@@ -647,6 +647,7 @@ $('#import').onchange = async e => {
   if (my !== importSeq) return; // ett nyare filval har gjorts
   let d;
   try { d = JSON.parse(text); } catch (err) { return toast('Importen avbröts: filen är inte giltig JSON. Inget ändrades.', null); }
+  if (d && d.kind === 'tillagg') return offerAddition(d); // tilläggsfil vald med Importera: lägg till i stället för att ersätta
   const v = C.validateBackup(d);
   if (!v.ok) { return toast(`Importen avbröts: ${v.errors[0]}${v.errors.length > 1 ? ` (+${v.errors.length - 1} fel till)` : ''} Inget ändrades.`, null); }
   await loadAll();
@@ -679,6 +680,11 @@ $('#add-file').onchange = async e => {
   if (!f) return;
   let d;
   try { d = JSON.parse(await f.text()); } catch (err) { return toast('Filen kunde inte läsas som JSON. Inget ändrades.', null); }
+  return offerAddition(d);
+};
+// Tilläggsfil vald via "Lägg till från fil" eller (av misstag) via "Importera": samma bekräftelse.
+async function offerAddition(d) {
+  pendingAdd = null; $('#add-confirm').hidden = true;
   await loadAll();
   const r = C.prepareAddition(d, S.products);
   if (!r.ok) return toast(`Inte tillagt: ${r.errors[0]}${r.errors.length > 1 ? ` (+${r.errors.length - 1} fel till)` : ''} Inget ändrades.`, null);
@@ -688,7 +694,8 @@ $('#add-file').onchange = async e => {
     + (r.newProducts.length ? `, varav ${r.newProducts.length} nya varor i registret` : '')
     + (r.existing ? ` (${r.existing} förpackningar av varor du redan har)` : '') + '. Inget befintligt ändras.';
   $('#add-confirm').hidden = false; $('#add-yes').focus();
-};
+  $('#add-confirm').scrollIntoView({ block: 'center' });
+}
 $('#add-no').onclick = () => { pendingAdd = null; $('#add-confirm').hidden = true; $('#add-btn').focus(); };
 $('#add-yes').onclick = async () => {
   const pa = pendingAdd; pendingAdd = null; $('#add-confirm').hidden = true;

@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Produktion 2026-12-20.13 (20 dec 2026)
+
+- Mikael godkände 20 dec 20:07 UTC (beslutskort "Ja, byt vanliga appen"). Innehåller .12 (currypulver ≠ bakpulver, böjningar) och .13 (tilläggsfil via Importera). Föregående produktion: e60774e (2026-12-20.11).
+
 ## Version 2026-12-20.13-test (tilläggsfil via Importera)
 
 - Mikael 20 dec 21:04: "Kan inte importera filerna". Filerna klarar appens kontroll (alla tre testade mot hans lager), så troligast valdes de med Importera, som kräver en hel säkerhetskopia. Nu känner Importera igen en tilläggsfil och visar Lägg till-bekräftelsen i stället. Bekräftelsen rullas fram så att den syns. tillagg-ui 11/11, recept-ui 29/29, core 25/25.
