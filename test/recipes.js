@@ -121,7 +121,7 @@ function renderDetail() {
       <div class="row wrap"><button type="button" id="rc-del-yes" class="primary">Ta bort</button><button type="button" id="rc-del-no">Avbryt</button></div></div>`;
   const buy = s.rows.filter(x => x.buy), short = buy.filter(x => x.match);
   $('#rc-sum').innerHTML = !s.total ? '<p class="muted small">Bocka i det du behöver köpa.</p>'
-    : buy.length ? `<p class="warn">${buy.length} av ${s.total} ingredienser måste köpas${short.length ? ` (varav ${short.length} som finns hemma men inte räcker)` : ''}. De är förbockade – tryck på knappen under listan för att lägga dem i inköpslistan.</p>`
+    : buy.length ? `<div class="warn"><p>${buy.length} av ${s.total} ingredienser måste köpas${short.length ? ` (varav ${short.length} som finns hemma men inte räcker)` : ''}. De är förbockade.</p><button type="button" class="primary wide rc-tolist-top">Lägg ${buy.length} varor i inköpslistan</button></div>`
     : `<p class="ok-note">Allt finns hemma i tillräcklig mängd, så långt appen kan jämföra.</p>`;
   $('#rc-sum').insertAdjacentHTML('beforeend', '<p class="muted small">Mängderna hemma är uppskattade från nivån (t.ex. 50 % av 500 g). Basvaror som salt och peppar räknas inte.</p>');
   $('#rc-back').onclick = () => { V.detail = null; V.portions = null; V.confirmDelete = false; render(); };
@@ -136,12 +136,21 @@ function renderDetail() {
       const row = s.rows[+c.dataset.i], line = R.scaleLine(row.line, factor);
       return row.match && row.match.have ? `${line} (hemma ca ${R.formatBase(row.match.have)})` : line;
     });
-    if (!picked.length) { toastMsg('Inget är ibockat.'); return; }
+    if (!picked.length) { added('Inget är ibockat. Bocka i det du vill köpa.'); return; }
     const res = R.addToList(D.list, picked, r.name);
     D.list = res.list;
-    if (save()) toastMsg(res.added ? `${res.added} rader lades i inköpslistan.` : 'Allt fanns redan i inköpslistan.');
+    if (save()) added(res.added ? `${res.added} varor lades i inköpslistan.` : 'Allt fanns redan i inköpslistan.', true);
     $('#rc-shop-n').textContent = `(${D.list.filter(x => !x.done).length})`;
   };
+  // Bekräftelse vid knapparna (syns även på liten skärm) + länk till listan.
+  const added = (t, link) => {
+    document.querySelectorAll('.rc-added').forEach(x => x.remove());
+    document.querySelectorAll('#rc-tolist, .rc-tolist-top').forEach(b => b.insertAdjacentHTML('afterend',
+      `<p class="ok-note rc-added" role="status">${esc(t)}${link ? ' <button type="button" class="link rc-goshop">Visa inköpslistan</button>' : ''}</p>`));
+    document.querySelectorAll('.rc-goshop').forEach(b => b.onclick = () => { V.tab = 'shop'; render(); window.scrollTo(0, 0); });
+    toastMsg(t);
+  };
+  document.querySelectorAll('.rc-tolist-top').forEach(b => b.onclick = () => tl && tl.onclick());
   $('#rc-edit').onclick = () => openForm(r);
   $('#rc-del').onclick = () => { V.confirmDelete = true; renderDetail(); $('#rc-del-yes').focus(); };
   $('#rc-del-no').onclick = () => { V.confirmDelete = false; renderDetail(); };

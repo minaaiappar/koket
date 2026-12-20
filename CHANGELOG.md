@@ -1,5 +1,9 @@
 # KÖKET-002 – Ändringslogg och åtgärdsredovisning
 
+## Version 2026-12-20.9-test (tydligare "lägg i inköpslistan")
+
+- Mikael 20 dec 19:35: hittar recept men får inte in varorna i inköpslistan. Flödet fungerar i Chrome (provat med hans lager och 3 recept), så troligen hittades inte knappen längst ner. Nu finns knappen "Lägg N varor i inköpslistan" överst i receptet, och bekräftelse med "Visa inköpslistan" visas vid knapparna. recept-ui 28/28.
+
 ## Produktion 2026-12-20.8 (20 dec 2026)
 
 - Mikael sade "Jag säger Ja" 20 dec 19:33 till att byta produktionen till testversionen med receptfliken.

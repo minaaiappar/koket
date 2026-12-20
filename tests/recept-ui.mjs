@@ -35,7 +35,8 @@ ok((await p.textContent('#rc-ings')).includes('6 dl vetemjöl'), 'Portioner 4→
 ok((await p.textContent('#rc-ings')).includes('räcker inte: har Mellanmjölk 1,5 %, ca 7½ dl, behöver 12 dl'), 'Vid 8 portioner räcker mjölken inte');
 ok(await p.isChecked('#rc-ings input[data-i="2"]'), 'Mjölken förbockas för köp');
 ok((await p.textContent('#rc-sum')).includes('varav 1 som finns hemma men inte räcker'), 'Sammanfattning om det som inte räcker');
-await p.click('#rc-tolist'); await p.waitForTimeout(100);
+await p.click('.rc-tolist-top'); await p.waitForTimeout(100);
+ok((await p.textContent('#rc-detail')).includes('varor lades i inköpslistan'), 'Bekräftelse vid knappen');
 await p.click('#rc-tabs [data-t=shop]');
 const shop = await p.textContent('#rc-shop-pane');
 ok(shop.includes('6 ägg') && shop.includes('6 dl vetemjöl') && shop.includes('12 dl mjölk (hemma ca 7½ dl)') && !shop.includes('salt'), 'Inköpslistan får saknade varor och mjölken som inte räcker, inte salt');
